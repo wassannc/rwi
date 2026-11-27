@@ -1,1 +1,7 @@
-
+streamlit
+pandas
+requests
+gspread
+google-auth
+openpyxl
+reportlab
