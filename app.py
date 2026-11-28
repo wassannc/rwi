@@ -304,16 +304,22 @@ if report == "Natural Farming (NF)":
                 )
             
         st.subheader("NF Progress from ODK Central")
-
+        
         progress_df = load_nf_progress()
-
+        
         st.success(
             f"Connected to farmers-rwi: "
-            f"{len(progress_df)} Entity records"
+            f"{len(progress_df):,} Entity records"
         )
-
+        
+        st.write("Entity property names:")
+        
+        st.code(
+            ", ".join(progress_df.columns.tolist())
+        )
+        
         st.dataframe(
-            progress_df,
+            progress_df.head(20),
             use_container_width=True,
             hide_index=True
         )
