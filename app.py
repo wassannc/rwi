@@ -62,7 +62,7 @@ def load_nf_progress():
     entity_list = "farmers-rwi"
 
     url = (
-        f"{odk_url}/v1/projects/{project_id}"
+        f"{odk_url}/projects/{project_id}"
         f"/datasets/{entity_list}.svc/Entities"
     )
 
