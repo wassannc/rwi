@@ -1,5 +1,7 @@
 import streamlit as st
 import pandas as pd
+import gspread
+from google.oauth2.service_account import Credentials
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -11,20 +13,46 @@ st.set_page_config(
     layout="wide"
 )
 
-# --------------------------------------------------
-# APPLICATION HEADER
-# --------------------------------------------------
-
-st.title("🌱 Natural Farming")
+st.title("🌱 RWI MIS Reports")
 st.caption("Monitoring, Evaluation and Reporting System")
 
-st.divider()
+# --------------------------------------------------
+# GOOGLE SHEETS CONNECTION
+# --------------------------------------------------
+
+@st.cache_data(ttl=300)
+def load_nf_targets():
+
+    scope = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive"
+    ]
+
+    credentials = Credentials.from_service_account_info(
+        st.secrets["gcp"],
+        scopes=scope
+    )
+
+    client = gspread.authorize(credentials)
+
+    spreadsheet = client.open_by_key(
+        "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
+    )
+
+    worksheet = spreadsheet.worksheet("NF-target")
+
+    data = worksheet.get_all_records()
+
+    df = pd.DataFrame(data)
+
+    return df
+
 
 # --------------------------------------------------
 # SIDEBAR NAVIGATION
 # --------------------------------------------------
 
-st.sidebar.title("RWI Reports")
+st.sidebar.title("RWI MIS Reports")
 
 report = st.sidebar.selectbox(
     "Select Report",
@@ -37,12 +65,6 @@ report = st.sidebar.selectbox(
     ]
 )
 
-st.sidebar.divider()
-
-st.sidebar.info(
-    "RWI MIS Reporting System"
-)
-
 # --------------------------------------------------
 # NATURAL FARMING REPORT
 # --------------------------------------------------
@@ -51,108 +73,99 @@ if report == "Natural Farming (NF)":
 
     st.header("Natural Farming – NF Report")
 
-    st.write(
-        "Village-wise, crop-wise and NGO-wise "
-        "Natural Farming progress."
-    )
+    try:
 
-    # Filters
-    col1, col2, col3, col4 = st.columns(4)
+        df = load_nf_targets()
 
-    with col1:
-        ngo = st.selectbox(
-            "Select NGO",
-            ["All"]
+        st.success("NF target data connected successfully!")
+
+        # Financial year selection
+        year_columns = [
+            "2024-25",
+            "2025-26",
+            "2026-27",
+            "2027-28"
+        ]
+
+        selected_year = st.selectbox(
+            "Select Financial Year",
+            year_columns
         )
 
-    with col2:
-        block = st.selectbox(
-            "Select Block",
-            ["All"]
+        # Filter Natural Farming activity
+        nf_df = df[
+            df["Activity"].astype(str).str.strip().str.lower()
+            == "natural farming"
+        ].copy()
+
+        # Convert target column to numeric
+        nf_df[selected_year] = pd.to_numeric(
+            nf_df[selected_year],
+            errors="coerce"
+        ).fillna(0)
+
+        # NGO-wise target
+        target_summary = (
+            nf_df.groupby("NGO", as_index=False)[selected_year]
+            .sum()
         )
 
-    with col3:
-        gp = st.selectbox(
-            "Select GP",
-            ["All"]
+        target_summary = target_summary.rename(
+            columns={selected_year: "Target Acres"}
         )
 
-    with col4:
-        village = st.selectbox(
-            "Select Village",
-            ["All"]
+        st.subheader("NGO-wise NF Target")
+
+        st.dataframe(
+            target_summary,
+            use_container_width=True,
+            hide_index=True
         )
 
-    col5, col6 = st.columns(2)
+        total_target = target_summary["Target Acres"].sum()
 
-    with col5:
-        year = st.selectbox(
-            "Select Year",
-            ["All"]
+        st.metric(
+            "Total NF Target (Acres)",
+            f"{total_target:,.2f}"
         )
 
-    with col6:
-        season = st.selectbox(
-            "Select Season",
-            ["All"]
+        
+        # Download Excel
+        from io import BytesIO
+
+        output = BytesIO()
+
+        target_summary.to_excel(
+            output,
+            index=False,
+            engine="openpyxl"
         )
 
-    st.divider()
+        st.download_button(
+            label="Download NF Target Excel",
+            data=output.getvalue(),
+            file_name=f"NF_Target_{selected_year}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
 
-    # Report sections
-    st.subheader("Village / Crop-wise NF Extent")
-
-    st.info(
-        "NF progress data from ODK Central "
-        "will be connected in the next steps."
-    )
-
-    st.subheader("NF Awareness")
-
-    st.info(
-        "Target villages and target farmers "
-        "will be connected from Google Sheets."
-    )
-
-    st.subheader("NGO-wise NF Adoption")
-
-    st.info(
-        "NGO-wise adoption summary will be developed."
-    )
-
-    st.subheader("NGO-wise / Project-level Report")
-
-    st.info(
-        "Project-level summary will be developed."
-    )
-
-    st.subheader("NGO-wise Target vs Progress")
-
-    st.info(
-        "Target and progress comparison will be developed."
-    )
 
 # --------------------------------------------------
 # OTHER REPORTS
 # --------------------------------------------------
 
 elif report == "Fallow Lands":
-
     st.header("Fallow Lands Report")
     st.info("Fallow Lands report will be developed.")
 
 elif report == "Water Sharing":
-
     st.header("Water Sharing Report")
     st.info("Water Sharing report will be developed.")
 
 elif report == "Capacity Building":
-
     st.header("Capacity Building Report")
     st.info("Capacity Building report will be developed.")
 
 elif report == "Institutions":
-
     st.header("Institutions Report")
     st.info("Institutions report will be developed.")
 
@@ -161,7 +174,4 @@ elif report == "Institutions":
 # --------------------------------------------------
 
 st.divider()
-
-st.caption(
-    "RWI | MIS & Monitoring Reporting System"
-)
+st.caption("RWI | MIS & Monitoring Reporting System")
