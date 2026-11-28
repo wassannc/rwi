@@ -1,11 +1,9 @@
-
 import streamlit as st
 import pandas as pd
 import gspread
 from io import BytesIO
+import requests
 from google.oauth2.service_account import Credentials
-
-
 # --------------------------------------------------
 # PAGE CONFIGURATION
 # --------------------------------------------------
@@ -49,7 +47,39 @@ def load_nf_targets():
 
     return df
 
+# --------------------------------------------------
+# ODK CENTRAL - NF ENTITY DATA
+# --------------------------------------------------
 
+@st.cache_data(ttl=300)
+def load_nf_progress():
+
+    odk_url = st.secrets["ODK_URL"].rstrip("/")
+    username = st.secrets["USERNAME"]
+    token = st.secrets["TOKEN"]
+    project_id = st.secrets["PROJECT_ID"]
+
+    entity_list = "farmers-rwi"
+
+    url = (
+        f"{odk_url}/v1/projects/{project_id}"
+        f"/datasets/{entity_list}.svc/Entities"
+    )
+
+    response = requests.get(
+        url,
+        auth=(username, token),
+        params={"$top": 5000},
+        timeout=60
+    )
+
+    response.raise_for_status()
+
+    data = response.json()
+
+    progress_df = pd.DataFrame(data.get("value", []))
+
+    return progress_df
 # --------------------------------------------------
 # SIDEBAR REPORT NAVIGATION
 # --------------------------------------------------
@@ -271,6 +301,21 @@ if report == "Natural Farming (NF)":
                     use_container_width=True,
                     hide_index=True
                 )
+            
+        st.subheader("NF Progress from ODK Central")
+
+        progress_df = load_nf_progress()
+
+        st.success(
+            f"Connected to farmers-rwi: "
+            f"{len(progress_df)} Entity records"
+        )
+
+        st.dataframe(
+            progress_df,
+            use_container_width=True,
+            hide_index=True
+        )
 
     except Exception as e:
 
