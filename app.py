@@ -46,17 +46,15 @@ def load_nf_targets():
     df = pd.DataFrame(data)
 
     return df
-
 # --------------------------------------------------
 # ODK CENTRAL - NF ENTITY DATA
 # --------------------------------------------------
-
 @st.cache_data(ttl=300)
 def load_nf_progress():
 
     odk_url = st.secrets["ODK_URL"].rstrip("/")
     username = st.secrets["USERNAME"]
-    token = st.secrets["TOKEN"]
+    password = st.secrets["PASSWORD"]
     project_id = st.secrets["PROJECT_ID"]
 
     entity_list = "farmers-rwi"
@@ -68,7 +66,7 @@ def load_nf_progress():
 
     response = requests.get(
         url,
-        auth=(username, token),
+        auth=(username, password),
         params={"$top": 5000},
         timeout=60
     )
@@ -77,7 +75,9 @@ def load_nf_progress():
 
     data = response.json()
 
-    progress_df = pd.DataFrame(data.get("value", []))
+    progress_df = pd.DataFrame(
+        data.get("value", [])
+    )
 
     return progress_df
 # --------------------------------------------------
