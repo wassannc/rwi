@@ -25,26 +25,24 @@ def load_nf_targets():
         "https://www.googleapis.com/auth/drive"
     ]
 
-    credentials = Credentials.from_service_account_info(
-        st.secrets["gcp"],
+    creds = Credentials.from_service_account_info(
+        st.secrets["gcp_service_account"],
         scopes=scope
     )
 
-    client = gspread.authorize(credentials)
+    client = gspread.authorize(creds)
 
     spreadsheet = client.open_by_key(
         "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
     )
 
-    worksheet = spreadsheet.worksheet("NF-target")
+    worksheet = client.open("Reports-RWI").worksheet("NF-target")
 
     data = worksheet.get_all_records()
 
     df = pd.DataFrame(data)
 
     return df
-
-
 # --------------------------------------------------
 # SIDEBAR NAVIGATION
 # --------------------------------------------------
