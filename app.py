@@ -98,28 +98,23 @@ report = st.sidebar.selectbox(
     ]
 )
 
-
 # --------------------------------------------------
-# LOAD TARGET DATA
+# LOAD TARGET AND NF ENTITY DATA
 # --------------------------------------------------
 
 try:
-
     targets_df = load_nf_targets()
-
-    if targets_df.empty:
-        st.warning("The NF target worksheet is empty.")
 
     ngo_list = sorted(
         targets_df["NGO"]
         .dropna()
         .astype(str)
+        .str.strip()
         .unique()
         .tolist()
     )
 
 except Exception as e:
-
     targets_df = pd.DataFrame()
     ngo_list = []
 
@@ -127,12 +122,48 @@ except Exception as e:
     st.exception(e)
 
 
+try:
+    progress_df = load_nf_progress()
+
+except Exception as e:
+    progress_df = pd.DataFrame()
+
+    st.error("Unable to load NF Entity data.")
+    st.exception(e)
+
+
 # --------------------------------------------------
 # COMMON REPORT FILTERS
-# These filters are displayed for all 5 reports
 # --------------------------------------------------
 
 st.subheader("Common Report Filters")
+
+
+# Helper function to get unique values
+def get_unique_values(df, column):
+
+    if df.empty or column not in df.columns:
+        return []
+
+    return sorted(
+        df[column]
+        .dropna()
+        .astype(str)
+        .str.strip()
+        .loc[lambda x: x != ""]
+        .unique()
+        .tolist()
+    )
+
+
+# Start with all NF Entity records
+filter_df = progress_df.copy()
+
+
+# --------------------------------------------------
+# NGO FILTER
+# NGO names come from Google Sheets
+# --------------------------------------------------
 
 filter1, filter2, filter3, filter4 = st.columns(4)
 
@@ -144,30 +175,104 @@ with filter1:
         key="common_ngo"
     )
 
+
+# Apply NGO filter to Entity data
+if selected_ngo != "All" and not filter_df.empty:
+
+    filter_df = filter_df[
+        filter_df["ngo"]
+        .astype(str)
+        .str.strip()
+        .str.upper()
+        == selected_ngo.strip().upper()
+    ]
+
+
+# --------------------------------------------------
+# BLOCK FILTER
+# --------------------------------------------------
+
+block_list = get_unique_values(
+    filter_df,
+    "block"
+)
+
 with filter2:
 
     selected_block = st.selectbox(
         "Select Block",
-        ["All"],
+        ["All"] + block_list,
         key="common_block"
     )
+
+
+if selected_block != "All" and not filter_df.empty:
+
+    filter_df = filter_df[
+        filter_df["block"]
+        .astype(str)
+        .str.strip()
+        == selected_block
+    ]
+
+
+# --------------------------------------------------
+# GP FILTER
+# --------------------------------------------------
+
+gp_list = get_unique_values(
+    filter_df,
+    "gp"
+)
 
 with filter3:
 
     selected_gp = st.selectbox(
         "Select GP",
-        ["All"],
+        ["All"] + gp_list,
         key="common_gp"
     )
+if selected_gp != "All" and not filter_df.empty:
+
+    filter_df = filter_df[
+        filter_df["gp"]
+        .astype(str)
+        .str.strip()
+        == selected_gp
+    ]
+
+
+# --------------------------------------------------
+# VILLAGE FILTER
+# --------------------------------------------------
+
+village_list = get_unique_values(
+    filter_df,
+    "village"
+)
 
 with filter4:
 
     selected_village = st.selectbox(
         "Select Village",
-        ["All"],
+        ["All"] + village_list,
         key="common_village"
     )
 
+
+if selected_village != "All" and not filter_df.empty:
+
+    filter_df = filter_df[
+        filter_df["village"]
+        .astype(str)
+        .str.strip()
+        == selected_village
+    ]
+
+
+# --------------------------------------------------
+# FINANCIAL YEAR FILTER
+# --------------------------------------------------
 
 year_columns = [
     "2024-25",
@@ -183,8 +288,6 @@ selected_year = st.selectbox(
 )
 
 st.divider()
-
-
 # --------------------------------------------------
 # NATURAL FARMING REPORT
 # --------------------------------------------------
@@ -305,7 +408,7 @@ if report == "Natural Farming (NF)":
             
         st.subheader("NF Progress from ODK Central")
         
-        progress_df = load_nf_progress()
+        nf_progress_filtered = filter_df.copy()
         
         st.success(
             f"Connected to farmers-rwi: "
