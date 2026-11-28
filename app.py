@@ -12,7 +12,7 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🌱 RWI MIS Reports")
+st.title("RWI MIS Reports")
 st.caption("Monitoring, Evaluation and Reporting System")
 
 # --------------------------------------------------
