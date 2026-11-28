@@ -3,6 +3,7 @@ import pandas as pd
 import gspread
 from io import BytesIO
 import requests
+from io import StringIO
 from google.oauth2.service_account import Credentials
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -48,7 +49,7 @@ def load_nf_targets():
     return df
 # --------------------------------------------------
 # ODK CENTRAL - NF ENTITY DATA
-# LOAD ALL ENTITY RECORDS USING PAGINATION
+# LOAD ALL ENTITY PROPERTIES
 # --------------------------------------------------
 
 @st.cache_data(ttl=300)
@@ -63,40 +64,21 @@ def load_nf_progress():
 
     url = (
         f"{odk_url}/projects/{project_id}"
-        f"/datasets/{entity_list}.svc/Entities"
+        f"/datasets/{entity_list}/entities.csv"
     )
 
-    all_records = []
+    response = requests.get(
+        url,
+        auth=(username, password),
+        timeout=120
+    )
 
-    params = {
-        "$top": 5000
-    }
+    response.raise_for_status()
 
-    while url:
-
-        response = requests.get(
-            url,
-            auth=(username, password),
-            params=params,
-            timeout=60
-        )
-
-        response.raise_for_status()
-
-        data = response.json()
-
-        # Add current page records
-        records = data.get("value", [])
-
-        all_records.extend(records)
-
-        # Get next page URL
-        url = data.get("@odata.nextLink")
-
-        # nextLink already contains its query parameters
-        params = None
-
-    progress_df = pd.DataFrame(all_records)
+    progress_df = pd.read_csv(
+        StringIO(response.text),
+        dtype=str
+    ).fillna("")
 
     return progress_df
 # --------------------------------------------------
