@@ -293,24 +293,23 @@ if report == "Natural Farming (NF)":
 
     st.header("Natural Farming – NF Report")
 
-    
     # --------------------------------------------------
-    # VILLAGE / CROP WISE NF EXTENT IN ACRES
+    # VILLAGE WISE AND GP WISE NF PROGRESS
     # --------------------------------------------------
-
-    st.subheader("Village / Crop wise NF Extent in Acres")
 
     nf_progress_filtered = filter_df.copy()
 
     if nf_progress_filtered.empty:
 
-        st.warning("No NF Entity records found for the selected filters.")
+        st.warning(
+            "No NF Entity records found for the selected filters."
+        )
 
     else:
 
-        # Required columns
         required_columns = [
             "village",
+            "gp",
             "crop_type",
             "main_crop",
             "farmer_id",
@@ -331,14 +330,20 @@ if report == "Natural Farming (NF)":
 
         else:
 
-            # Clean text fields
-            for col in [
+            # ------------------------------------------
+            # CLEAN ENTITY DATA
+            # ------------------------------------------
+
+            text_columns = [
                 "village",
+                "gp",
                 "crop_type",
                 "main_crop",
                 "farmer_id",
                 "plot_id"
-            ]:
+            ]
+
+            for col in text_columns:
 
                 nf_progress_filtered[col] = (
                     nf_progress_filtered[col]
@@ -346,182 +351,306 @@ if report == "Natural Farming (NF)":
                     .str.strip()
                 )
 
-            # Convert area to numeric
             nf_progress_filtered["area"] = pd.to_numeric(
                 nf_progress_filtered["area"],
                 errors="coerce"
             ).fillna(0)
 
-            # Remove blank plot IDs
+            # Remove records without plot ID
             nf_progress_filtered = nf_progress_filtered[
                 nf_progress_filtered["plot_id"].notna()
                 & (nf_progress_filtered["plot_id"] != "")
                 & (nf_progress_filtered["plot_id"] != "nan")
             ]
 
+            # Valid farmer records
+            valid_farmers = nf_progress_filtered[
+                nf_progress_filtered["farmer_id"].notna()
+                & (nf_progress_filtered["farmer_id"] != "")
+                & (nf_progress_filtered["farmer_id"] != "nan")
+            ]
+
             # ------------------------------------------
-            # UNIQUE PLOT AREA
-            # Count each plot only once
+            # LEFT TABLE - VILLAGE WISE
             # ------------------------------------------
 
-            unique_plots = (
-                nf_progress_filtered
-                .groupby(
-                    [
-                        "village",
-                        "crop_type",
-                        "main_crop",
-                        "plot_id"
-                    ],
-                    as_index=False
-                )
-                .agg(
-                    area=("area", "max")
-                )
-            )
+            village_col, gp_col = st.columns(2)
 
-            # Crop-wise extent
-            extent_summary = (
-                unique_plots
-                .groupby(
-                    [
+            with village_col:
+
+                st.subheader(
+                    "Village / Crop wise NF Extent in Acres"
+                )
+
+                # Unique plots within village and crop
+                village_unique_plots = (
+                    nf_progress_filtered
+                    .groupby(
+                        [
+                            "village",
+                            "crop_type",
+                            "main_crop",
+                            "plot_id"
+                        ],
+                        as_index=False
+                    )
+                    .agg(
+                        area=("area", "max")
+                    )
+                )
+
+                # Village crop-wise extent
+                village_extent = (
+                    village_unique_plots
+                    .groupby(
+                        [
+                            "village",
+                            "crop_type",
+                            "main_crop"
+                        ],
+                        as_index=False
+                    )
+                    .agg(
+                        **{
+                            "NF extent-acres": (
+                                "area",
+                                "sum"
+                            )
+                        }
+                    )
+                )
+
+                # Unique farmers by village and crop
+                village_farmers = (
+                    valid_farmers
+                    .groupby(
+                        [
+                            "village",
+                            "crop_type",
+                            "main_crop"
+                        ],
+                        as_index=False
+                    )
+                    .agg(
+                        **{
+                            "Total farmers": (
+                                "farmer_id",
+                                "nunique"
+                            )
+                        }
+                    )
+                )
+
+                village_summary = village_extent.merge(
+                    village_farmers,
+                    on=[
                         "village",
                         "crop_type",
                         "main_crop"
                     ],
-                    as_index=False
+                    how="left"
                 )
-                .agg(
-                    **{
-                        "NF extent-acres": ("area", "sum")
+
+                village_summary = village_summary.rename(
+                    columns={
+                        "village": "Village"
                     }
                 )
-            )
 
-            # ------------------------------------------
-            # UNIQUE FARMERS
-            # ------------------------------------------
-
-            farmer_summary = (
-                nf_progress_filtered[
-                    nf_progress_filtered["farmer_id"].notna()
-                    & (
-                        nf_progress_filtered["farmer_id"]
-                        != ""
-                    )
-                    & (
-                        nf_progress_filtered["farmer_id"]
-                        != "nan"
-                    )
-                ]
-                .groupby(
+                village_summary = village_summary[
                     [
-                        "village",
-                        "crop_type",
-                        "main_crop"
-                    ],
-                    as_index=False
-                )
-                .agg(
-                    **{
-                        "Total farmers": (
-                            "farmer_id",
-                            "nunique"
-                        )
-                    }
-                )
-            )
-
-            # Merge farmers and extent
-            village_crop_summary = extent_summary.merge(
-                farmer_summary,
-                on=[
-                    "village",
-                    "crop_type",
-                    "main_crop"
-                ],
-                how="left"
-            )
-
-            village_crop_summary[
-                "Total farmers"
-            ] = (
-                village_crop_summary[
-                    "Total farmers"
-                ]
-                .fillna(0)
-                .astype(int)
-            )
-
-            # Arrange columns
-            village_crop_summary = (
-                village_crop_summary[
-                    [
-                        "village",
+                        "Village",
                         "crop_type",
                         "main_crop",
                         "Total farmers",
                         "NF extent-acres"
                     ]
                 ]
-                .sort_values(
+
+                village_summary = village_summary.sort_values(
                     [
-                        "village",
+                        "Village",
                         "crop_type",
                         "main_crop"
                     ]
+                ).reset_index(drop=True)
+
+                # Village total row
+                village_total = pd.DataFrame(
+                    [
+                        {
+                            "Village": "Total",
+                            "crop_type": "",
+                            "main_crop": "",
+                            "Total farmers": (
+                                valid_farmers["farmer_id"].nunique()
+                            ),
+                            "NF extent-acres": (
+                                village_unique_plots["area"].sum()
+                            )
+                        }
+                    ]
                 )
-                .reset_index(drop=True)
-            )
+
+                village_summary = pd.concat(
+                    [
+                        village_summary,
+                        village_total
+                    ],
+                    ignore_index=True
+                )
+
+                st.dataframe(
+                    village_summary,
+                    use_container_width=True,
+                    hide_index=True,
+                    height=350
+                )
 
             # ------------------------------------------
-            # TOTAL ROW
+            # RIGHT TABLE - GP WISE
             # ------------------------------------------
 
-            total_farmers = (
-                nf_progress_filtered[
-                    nf_progress_filtered["farmer_id"].notna()
-                    & (
-                        nf_progress_filtered["farmer_id"]
-                        != ""
-                    )
-                    & (
-                        nf_progress_filtered["farmer_id"]
-                        != "nan"
-                    )
-                ]["farmer_id"]
-                .nunique()
-            )
+            with gp_col:
 
-            total_extent = unique_plots["area"].sum()
+                st.subheader(
+                    "GP / Crop wise NF Extent in Acres"
+                )
 
-            total_row = pd.DataFrame(
-                [
-                    {
-                        "village": "Total",
-                        "crop_type": "",
-                        "main_crop": "",
-                        "Total farmers": total_farmers,
-                        "NF extent-acres": total_extent
+                # Unique plots within GP and crop
+                gp_unique_plots = (
+                    nf_progress_filtered
+                    .groupby(
+                        [
+                            "gp",
+                            "village",
+                            "crop_type",
+                            "main_crop",
+                            "plot_id"
+                        ],
+                        as_index=False
+                    )
+                    .agg(
+                        area=("area", "max")
+                    )
+                )
+
+                # GP crop-wise extent
+                gp_extent = (
+                    gp_unique_plots
+                    .groupby(
+                        [
+                            "gp",
+                            "crop_type",
+                            "main_crop"
+                        ],
+                        as_index=False
+                    )
+                    .agg(
+                        **{
+                            "NF extent-acres": (
+                                "area",
+                                "sum"
+                            )
+                        }
+                    )
+                )
+
+                # GP crop-wise unique farmers
+                gp_farmers = (
+                    valid_farmers
+                    .groupby(
+                        [
+                            "gp",
+                            "crop_type",
+                            "main_crop"
+                        ],
+                        as_index=False
+                    )
+                    .agg(
+                        **{
+                            "Total farmers": (
+                                "farmer_id",
+                                "nunique"
+                            ),
+                            "Villages": (
+                                "village",
+                                "nunique"
+                            )
+                        }
+                    )
+                )
+
+                gp_summary = gp_extent.merge(
+                    gp_farmers,
+                    on=[
+                        "gp",
+                        "crop_type",
+                        "main_crop"
+                    ],
+                    how="left"
+                )
+
+                gp_summary = gp_summary.rename(
+                    columns={
+                        "gp": "GP"
                     }
+                )
+
+                gp_summary = gp_summary[
+                    [
+                        "GP",
+                        "Villages",
+                        "crop_type",
+                        "main_crop",
+                        "Total farmers",
+                        "NF extent-acres"
+                    ]
                 ]
-            )
 
-            village_crop_summary = pd.concat(
-                [
-                    village_crop_summary,
-                    total_row
-                ],
-                ignore_index=True
-            )
+                gp_summary = gp_summary.sort_values(
+                    [
+                        "GP",
+                        "crop_type",
+                        "main_crop"
+                    ]
+                ).reset_index(drop=True)
 
-            # Display table
-            st.dataframe(
-                village_crop_summary,
-                use_container_width=True,
-                hide_index=True
-            )
+                # GP total row
+                gp_total = pd.DataFrame(
+                    [
+                        {
+                            "GP": "Total",
+                            "Villages": (
+                                nf_progress_filtered["village"]
+                                .nunique()
+                            ),
+                            "crop_type": "",
+                            "main_crop": "",
+                            "Total farmers": (
+                                valid_farmers["farmer_id"].nunique()
+                            ),
+                            "NF extent-acres": (
+                                gp_unique_plots["area"].sum()
+                            )
+                        }
+                    ]
+                )
 
+                gp_summary = pd.concat(
+                    [
+                        gp_summary,
+                        gp_total
+                    ],
+                    ignore_index=True
+                )
+
+                st.dataframe(
+                    gp_summary,
+                    use_container_width=True,
+                    hide_index=True,
+                    height=350
+                )
 
     try:
 
