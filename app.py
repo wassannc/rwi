@@ -8,13 +8,11 @@ from google.oauth2.service_account import Credentials
 # --------------------------------------------------
 
 st.set_page_config(
-    page_title="RWI MIS Reports",
+    page_title="RWI Reports",
     layout="wide"
 )
 
-st.title("RWI MIS Reports")
-st.caption("Monitoring, Evaluation and Reporting System")
-
+st.title("RWI Reports")
 # --------------------------------------------------
 # GOOGLE SHEETS CONNECTION
 # --------------------------------------------------
