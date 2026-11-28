@@ -1,7 +1,10 @@
+
 import streamlit as st
 import pandas as pd
 import gspread
+from io import BytesIO
 from google.oauth2.service_account import Credentials
+
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -9,10 +12,13 @@ from google.oauth2.service_account import Credentials
 
 st.set_page_config(
     page_title="RWI Reports",
+    page_icon="🌱",
     layout="wide"
 )
 
 st.title("RWI Reports")
+
+
 # --------------------------------------------------
 # GOOGLE SHEETS CONNECTION
 # --------------------------------------------------
@@ -36,15 +42,17 @@ def load_nf_targets():
         "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
     )
 
-    worksheet = client.open("Reports-RWI").worksheet("NF-target")
+    worksheet = spreadsheet.worksheet("NF-target")
 
     data = worksheet.get_all_records()
 
     df = pd.DataFrame(data)
 
     return df
+
+
 # --------------------------------------------------
-# SIDEBAR NAVIGATION
+# SIDEBAR REPORT NAVIGATION
 # --------------------------------------------------
 
 st.sidebar.title("RWI MIS Reports")
@@ -60,6 +68,93 @@ report = st.sidebar.selectbox(
     ]
 )
 
+
+# --------------------------------------------------
+# LOAD TARGET DATA
+# --------------------------------------------------
+
+try:
+
+    targets_df = load_nf_targets()
+
+    if targets_df.empty:
+        st.warning("The NF target worksheet is empty.")
+
+    ngo_list = sorted(
+        targets_df["NGO"]
+        .dropna()
+        .astype(str)
+        .unique()
+        .tolist()
+    )
+
+except Exception as e:
+
+    targets_df = pd.DataFrame()
+    ngo_list = []
+
+    st.error("Unable to load target data.")
+    st.exception(e)
+
+
+# --------------------------------------------------
+# COMMON REPORT FILTERS
+# These filters are displayed for all 5 reports
+# --------------------------------------------------
+
+st.subheader("Common Report Filters")
+
+filter1, filter2, filter3, filter4 = st.columns(4)
+
+with filter1:
+
+    selected_ngo = st.selectbox(
+        "Select NGO",
+        ["All"] + ngo_list,
+        key="common_ngo"
+    )
+
+with filter2:
+
+    selected_block = st.selectbox(
+        "Select Block",
+        ["All"],
+        key="common_block"
+    )
+
+with filter3:
+
+    selected_gp = st.selectbox(
+        "Select GP",
+        ["All"],
+        key="common_gp"
+    )
+
+with filter4:
+
+    selected_village = st.selectbox(
+        "Select Village",
+        ["All"],
+        key="common_village"
+    )
+
+
+year_columns = [
+    "2024-25",
+    "2025-26",
+    "2026-27",
+    "2027-28"
+]
+
+selected_year = st.selectbox(
+    "Select Financial Year",
+    year_columns,
+    key="common_year"
+)
+
+st.divider()
+
+
 # --------------------------------------------------
 # NATURAL FARMING REPORT
 # --------------------------------------------------
@@ -70,79 +165,117 @@ if report == "Natural Farming (NF)":
 
     try:
 
-        df = load_nf_targets()
+        if targets_df.empty:
+            st.warning("No target data available.")
 
-        # Financial year selection
-        year_columns = [
-            "2024-25",
-            "2025-26",
-            "2026-27",
-            "2027-28"
-        ]
+        else:
 
-        selected_year = st.selectbox(
-            "Select Financial Year",
-            year_columns
-        )
+            df = targets_df.copy()
 
-        # Filter Natural Farming activity
-        nf_df = df[
-            df["Activity"].astype(str).str.strip().str.lower()
-            == "natural farming"
-        ].copy()
+            # Filter Natural Farming activity
+            nf_df = df[
+                df["Activity"]
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                == "natural farming"
+            ].copy()
 
-        # Convert target column to numeric
-        nf_df[selected_year] = pd.to_numeric(
-            nf_df[selected_year],
-            errors="coerce"
-        ).fillna(0)
+            # Apply common NGO filter
+            if selected_ngo != "All":
 
-        # NGO-wise target
-        target_summary = (
-            nf_df.groupby("NGO", as_index=False)[selected_year]
-            .sum()
-        )
+                nf_df = nf_df[
+                    nf_df["NGO"].astype(str)
+                    == selected_ngo
+                ]
 
-        target_summary = target_summary.rename(
-            columns={selected_year: "Target Acres"}
-        )
+            # Check selected financial year
+            if selected_year not in nf_df.columns:
 
-        st.subheader("NGO-wise NF Target")
+                st.error(
+                    f"Financial year column '{selected_year}' "
+                    "was not found in the NF target sheet."
+                )
 
-        st.dataframe(
-            target_summary,
-            use_container_width=True,
-            hide_index=True
-        )
+            else:
 
-        total_target = target_summary["Target Acres"].sum()
+                # Convert target to numeric
+                nf_df[selected_year] = pd.to_numeric(
+                    nf_df[selected_year],
+                    errors="coerce"
+                ).fillna(0)
 
-        st.metric(
-            "Total NF Target (Acres)",
-            f"{total_target:,.2f}"
-        )
+                # NGO-wise target summary
+                target_summary = (
+                    nf_df.groupby("NGO", as_index=False)[selected_year]
+                    .sum()
+                )
 
-        
-        # Download Excel
-        from io import BytesIO
+                target_summary = target_summary.rename(
+                    columns={
+                        selected_year: "Target Acres"
+                    }
+                )
 
-        output = BytesIO()
+                st.subheader(
+                    f"NGO-wise NF Target – {selected_year}"
+                )
 
-        target_summary.to_excel(
-            output,
-            index=False,
-            engine="openpyxl"
-        )
+                st.dataframe(
+                    target_summary,
+                    use_container_width=True,
+                    hide_index=True
+                )
 
-        st.download_button(
-            label="Download NF Target Excel",
-            data=output.getvalue(),
-            file_name=f"NF_Target_{selected_year}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        )
+                # Total target
+                total_target = target_summary[
+                    "Target Acres"
+                ].sum()
+
+                st.metric(
+                    "Total NF Target (Acres)",
+                    f"{total_target:,.2f}"
+                )
+
+                # --------------------------------------
+                # EXCEL DOWNLOAD
+                # --------------------------------------
+
+                output = BytesIO()
+
+                with pd.ExcelWriter(
+                    output,
+                    engine="openpyxl"
+                ) as writer:
+
+                    target_summary.to_excel(
+                        writer,
+                        index=False,
+                        sheet_name="NF Target"
+                    )
+
+                st.download_button(
+                    label="Download NF Target Excel",
+                    data=output.getvalue(),
+                    file_name=f"NF_Target_{selected_year}.xlsx",
+                    mime=(
+                        "application/vnd.openxmlformats-officedocument."
+                        "spreadsheetml.sheet"
+                    )
+                )
+
+                # Full target data
+                st.subheader("Full NF Target Data")
+
+                st.dataframe(
+                    nf_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
 
     except Exception as e:
-        st.error("Unable to load NF target data.")
+
+        st.error("Unable to process NF target data.")
         st.exception(e)
 
 
@@ -151,24 +284,35 @@ if report == "Natural Farming (NF)":
 # --------------------------------------------------
 
 elif report == "Fallow Lands":
+
     st.header("Fallow Lands Report")
     st.info("Fallow Lands report will be developed.")
 
+
 elif report == "Water Sharing":
+
     st.header("Water Sharing Report")
     st.info("Water Sharing report will be developed.")
 
+
 elif report == "Capacity Building":
+
     st.header("Capacity Building Report")
     st.info("Capacity Building report will be developed.")
 
+
 elif report == "Institutions":
+
     st.header("Institutions Report")
     st.info("Institutions report will be developed.")
+
 
 # --------------------------------------------------
 # FOOTER
 # --------------------------------------------------
 
 st.divider()
-st.caption("RWI | MIS & Monitoring Reporting System")
+
+st.caption(
+    "RWI | MIS & Monitoring Reporting System"
+)
