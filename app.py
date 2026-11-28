@@ -72,8 +72,6 @@ if report == "Natural Farming (NF)":
 
         df = load_nf_targets()
 
-        st.success("NF target data connected successfully!")
-
         # Financial year selection
         year_columns = [
             "2024-25",
