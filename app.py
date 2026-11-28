@@ -148,6 +148,10 @@ if report == "Natural Farming (NF)":
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
 
+    except Exception as e:
+        st.error("Unable to load NF target data.")
+        st.exception(e)
+
 
 # --------------------------------------------------
 # OTHER REPORTS
