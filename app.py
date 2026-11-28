@@ -48,7 +48,9 @@ def load_nf_targets():
     return df
 # --------------------------------------------------
 # ODK CENTRAL - NF ENTITY DATA
+# LOAD ALL ENTITY RECORDS USING PAGINATION
 # --------------------------------------------------
+
 @st.cache_data(ttl=300)
 def load_nf_progress():
 
@@ -60,24 +62,41 @@ def load_nf_progress():
     entity_list = "farmers-rwi"
 
     url = (
-        f"{odk_url}/projects/{project_id}"
+        f"{odk_url}/v1/projects/{project_id}"
         f"/datasets/{entity_list}.svc/Entities"
     )
 
-    response = requests.get(
-        url,
-        auth=(username, password),
-        params={"$top": 5000},
-        timeout=60
-    )
+    all_records = []
 
-    response.raise_for_status()
+    params = {
+        "$top": 5000
+    }
 
-    data = response.json()
+    while url:
 
-    progress_df = pd.DataFrame(
-        data.get("value", [])
-    )
+        response = requests.get(
+            url,
+            auth=(username, password),
+            params=params,
+            timeout=60
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        # Add current page records
+        records = data.get("value", [])
+
+        all_records.extend(records)
+
+        # Get next page URL
+        url = data.get("@odata.nextLink")
+
+        # nextLink already contains its query parameters
+        params = None
+
+    progress_df = pd.DataFrame(all_records)
 
     return progress_df
 # --------------------------------------------------
