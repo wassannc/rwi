@@ -671,6 +671,14 @@ if report == "Natural Farming (NF)":
                     .astype(str)
                     .str.strip()
                 )
+        # Unique valid village records
+        valid_villages = awareness_df[
+            awareness_df["village"].notna()
+            & (awareness_df["village"] != "")
+            & (awareness_df["village"].str.lower() != "nan")
+        ].drop_duplicates(
+            subset=["ngo", "block", "gp", "village"]
+        )
 
         awareness_df["area"] = pd.to_numeric(
             awareness_df["area"],
@@ -693,11 +701,23 @@ if report == "Natural Farming (NF)":
             .agg(
                 **{
                     "Blocks covered": ("block", "nunique"),
-                    "GPs covered": ("gp", "nunique"),
-                    "Villages covered": ("village", "nunique")
+                    "GPs covered": ("gp", "nunique")
                 }
             )
             .reset_index()
+        )
+
+        # Unique villages per NGO
+        ngo_villages = (
+            valid_villages.groupby("ngo")
+            .size()
+            .reset_index(name="Villages covered")
+        )
+
+        ngo_progress = ngo_progress.merge(
+            ngo_villages,
+            on="ngo",
+            how="left"
         )
 
         ngo_farmers = (
@@ -737,6 +757,7 @@ if report == "Natural Farming (NF)":
         ngo_summary = ngo_summary.rename(
             columns={"ngo": "NGO"}
         )
+
 
         # ------------------------------------------
         # TARGET FARMERS
@@ -835,8 +856,7 @@ if report == "Natural Farming (NF)":
                     "Target Farmers": (
                         awareness_table["Target Farmers"].sum()
                     ),
-                    "Covered villages": (
-                        awareness_df["village"].nunique()
+                    "Covered villages": valid_villages.shape[0]
                     ),
                     "Covered farmers": (
                         valid_awareness_farmers["farmer_id"].nunique()
@@ -899,7 +919,7 @@ if report == "Natural Farming (NF)":
                     "NGO": "Total",
                     "Blocks covered": awareness_df["block"].nunique(),
                     "GPs covered": awareness_df["gp"].nunique(),
-                    "Villages covered": awareness_df["village"].nunique(),
+                    "Villages covered": valid_villages.shape[0],
                     "Farmers covered": total_covered_farmers,
                     "Extent covered-acres": ngo_unique_plots["area"].sum(),
                     "% NF Farmers": total_percentage
