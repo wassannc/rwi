@@ -651,6 +651,276 @@ if report == "Natural Farming (NF)":
                     hide_index=True,
                     height=350
                 )
+        
+    # --------------------------------------------------
+    # NF AWARENESS & NGO WISE NF ADOPTION
+    # --------------------------------------------------
+
+    awareness_df = filter_df.copy()
+
+    if not awareness_df.empty:
+
+        # Clean fields
+        for col in [
+            "ngo", "block", "gp", "village",
+            "farmer_id", "plot_id"
+        ]:
+            if col in awareness_df.columns:
+                awareness_df[col] = (
+                    awareness_df[col]
+                    .astype(str)
+                    .str.strip()
+                )
+
+        awareness_df["area"] = pd.to_numeric(
+            awareness_df["area"],
+            errors="coerce"
+        ).fillna(0)
+
+        # Remove blank farmer IDs
+        valid_awareness_farmers = awareness_df[
+            awareness_df["farmer_id"].notna()
+            & (awareness_df["farmer_id"] != "")
+            & (awareness_df["farmer_id"] != "nan")
+        ]
+
+        # ------------------------------------------
+        # NGO-WISE PROGRESS
+        # ------------------------------------------
+
+        ngo_progress = (
+            awareness_df.groupby("ngo")
+            .agg(
+                **{
+                    "Blocks covered": ("block", "nunique"),
+                    "GPs covered": ("gp", "nunique"),
+                    "Villages covered": ("village", "nunique")
+                }
+            )
+            .reset_index()
+        )
+
+        ngo_farmers = (
+            valid_awareness_farmers
+            .groupby("ngo")["farmer_id"]
+            .nunique()
+            .reset_index(name="Farmers covered")
+        )
+
+        # Unique plot extent
+        ngo_unique_plots = (
+            awareness_df[
+                awareness_df["plot_id"].notna()
+                & (awareness_df["plot_id"] != "")
+                & (awareness_df["plot_id"] != "nan")
+            ]
+            .groupby(
+                ["ngo", "block", "gp", "village", "plot_id"],
+                as_index=False
+            )
+            .agg(area=("area", "max"))
+        )
+
+        ngo_extent = (
+            ngo_unique_plots
+            .groupby("ngo")["area"]
+            .sum()
+            .reset_index(name="Extent covered-acres")
+        )
+
+        ngo_summary = (
+            ngo_progress
+            .merge(ngo_farmers, on="ngo", how="left")
+            .merge(ngo_extent, on="ngo", how="left")
+        )
+
+        ngo_summary = ngo_summary.rename(
+            columns={"ngo": "NGO"}
+        )
+
+        # ------------------------------------------
+        # TARGET FARMERS
+        # ------------------------------------------
+
+        # Detect target farmer column if available
+        possible_target_columns = [
+            "Target Farmers",
+            "Target farmers",
+            "target_farmers",
+            "Target Farmer"
+        ]
+
+        target_farmer_col = next(
+            (
+                col for col in possible_target_columns
+                if col in targets_df.columns
+            ),
+            None
+        )
+
+        if target_farmer_col:
+
+            farmer_targets = targets_df.copy()
+
+            if "Activity" in farmer_targets.columns:
+                farmer_targets = farmer_targets[
+                    farmer_targets["Activity"]
+                    .astype(str).str.strip().str.lower()
+                    == "natural farming"
+                ]
+
+            farmer_targets[target_farmer_col] = pd.to_numeric(
+                farmer_targets[target_farmer_col],
+                errors="coerce"
+            )
+
+            target_summary = (
+                farmer_targets
+                .groupby("NGO")[target_farmer_col]
+                .sum()
+                .reset_index(name="Target Farmers")
+            )
+
+            ngo_summary = ngo_summary.merge(
+                target_summary,
+                on="NGO",
+                how="left"
+            )
+
+        else:
+            ngo_summary["Target Farmers"] = pd.NA
+
+        # Percentage of farmers covered
+        ngo_summary["% NF Farmers"] = (
+            ngo_summary["Farmers covered"]
+            / ngo_summary["Target Farmers"]
+            .replace(0, pd.NA)
+            * 100
+        )
+
+        # ------------------------------------------
+        # DISPLAY TWO TABLES SIDE BY SIDE
+        # ------------------------------------------
+
+        awareness_col, adoption_col = st.columns(2)
+
+        # ==========================================
+        # LEFT TABLE - NF AWARENESS
+        # ==========================================
+
+        with awareness_col:
+
+            st.subheader("NF-Awareness")
+
+            awareness_table = ngo_summary[
+                [
+                    "NGO",
+                    "Target Farmers",
+                    "Villages covered",
+                    "Farmers covered"
+                ]
+            ].copy()
+
+            awareness_table = awareness_table.rename(
+                columns={
+                    "Villages covered": "Covered villages",
+                    "Farmers covered": "Covered farmers"
+                }
+            )
+
+            # Total row
+            total_awareness = pd.DataFrame(
+                [{
+                    "NGO": "Total",
+                    "Target Farmers": (
+                        awareness_table["Target Farmers"].sum()
+                    ),
+                    "Covered villages": (
+                        awareness_df["village"].nunique()
+                    ),
+                    "Covered farmers": (
+                        valid_awareness_farmers["farmer_id"].nunique()
+                    )
+                }]
+            )
+
+            awareness_table = pd.concat(
+                [awareness_table, total_awareness],
+                ignore_index=True
+            )
+
+            st.dataframe(
+                awareness_table,
+                use_container_width=True,
+                hide_index=True,
+                height=350
+            )
+
+        # ==========================================
+        # RIGHT TABLE - NGO WISE NF ADOPTION
+        # ==========================================
+
+        with adoption_col:
+
+            st.subheader("NGO wise NF adoption")
+
+            adoption_table = ngo_summary[
+                [
+                    "NGO",
+                    "Blocks covered",
+                    "GPs covered",
+                    "Villages covered",
+                    "Farmers covered",
+                    "Extent covered-acres",
+                    "% NF Farmers"
+                ]
+            ].copy()
+
+            # Total row
+            total_target_farmers = (
+                ngo_summary["Target Farmers"].sum()
+            )
+
+            total_covered_farmers = (
+                ngo_summary["Farmers covered"].sum()
+            )
+
+            if pd.notna(total_target_farmers) and total_target_farmers > 0:
+                total_percentage = (
+                    total_covered_farmers
+                    / total_target_farmers
+                    * 100
+                )
+            else:
+                total_percentage = pd.NA
+
+            total_adoption = pd.DataFrame(
+                [{
+                    "NGO": "Total",
+                    "Blocks covered": awareness_df["block"].nunique(),
+                    "GPs covered": awareness_df["gp"].nunique(),
+                    "Villages covered": awareness_df["village"].nunique(),
+                    "Farmers covered": total_covered_farmers,
+                    "Extent covered-acres": ngo_unique_plots["area"].sum(),
+                    "% NF Farmers": total_percentage
+                }]
+            )
+
+            adoption_table = pd.concat(
+                [adoption_table, total_adoption],
+                ignore_index=True
+            )
+
+            st.dataframe(
+                adoption_table,
+                use_container_width=True,
+                hide_index=True,
+                height=350
+            )
+
+    else:
+
+        st.warning("No NF progress records available for the selected filters.")
 
     try:
 
