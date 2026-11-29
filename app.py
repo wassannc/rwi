@@ -856,7 +856,7 @@ if report == "Natural Farming (NF)":
                     "Target Farmers": (
                         awareness_table["Target Farmers"].sum()
                     ),
-                    "Covered villages": valid_villages.shape[0]
+                    "Covered villages": valid_villages.shape[0],
                     ),
                     "Covered farmers": (
                         valid_awareness_farmers["farmer_id"].nunique()
