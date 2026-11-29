@@ -994,6 +994,248 @@ if report == "Natural Farming (NF)":
                         selected_year: "Target Acres"
                     }
                 )
+            
+                # --------------------------------------
+                # NF TARGET VS PROGRESS COMPARISON
+                # --------------------------------------
+
+                # Target farmers from Google Sheet, if available
+                possible_farmer_columns = [
+                    "Target Farmers",
+                    "Target farmers",
+                    "target_farmers",
+                    "Target Farmer"
+                ]
+
+                farmer_target_col = next(
+                    (
+                        col for col in possible_farmer_columns
+                        if col in nf_df.columns
+                    ),
+                    None
+                )
+
+                if farmer_target_col:
+                    farmer_target_summary = (
+                        nf_df.groupby("NGO", as_index=False)[farmer_target_col]
+                        .sum()
+                        .rename(
+                            columns={
+                                farmer_target_col: "Target farmers"
+                            }
+                        )
+                    )
+                else:
+                    farmer_target_summary = target_summary[
+                        ["NGO"]
+                    ].copy()
+                    farmer_target_summary["Target farmers"] = pd.NA
+
+                # Use all available ODK years and seasons
+                progress_for_compare = filter_df.copy()
+
+                for col in [
+                    "ngo", "block", "gp", "village",
+                    "farmer_id", "plot_id"
+                ]:
+                    progress_for_compare[col] = (
+                        progress_for_compare[col]
+                        .astype(str)
+                        .str.strip()
+                    )
+
+                progress_for_compare["area"] = pd.to_numeric(
+                    progress_for_compare["area"],
+                    errors="coerce"
+                ).fillna(0)
+
+                # Unique farmers per NGO
+                valid_compare_farmers = progress_for_compare[
+                    (progress_for_compare["farmer_id"] != "")
+                    & (progress_for_compare["farmer_id"].str.lower() != "nan")
+                ]
+
+                unique_compare_farmers = (
+                    valid_compare_farmers
+                    .drop_duplicates(subset=["ngo", "farmer_id"])
+                    .groupby("ngo")
+                    .size()
+                    .reset_index(name="Total NF farmers")
+                    .rename(columns={"ngo": "NGO"})
+                )
+
+                # Unique plots per NGO, across all years and seasons
+                valid_compare_plots = progress_for_compare[
+                    (progress_for_compare["plot_id"] != "")
+                    & (progress_for_compare["plot_id"].str.lower() != "nan")
+                ]
+
+                unique_compare_plots = (
+                    valid_compare_plots
+                    .groupby(
+                        [
+                            "ngo", "block", "gp",
+                            "village", "farmer_id", "plot_id"
+                        ],
+                        as_index=False
+                    )
+                    .agg(area=("area", "max"))
+                )
+
+                area_compare_summary = (
+                    unique_compare_plots
+                    .groupby("ngo")["area"]
+                    .sum()
+                    .reset_index(name="Total NF area")
+                    .rename(columns={"ngo": "NGO"})
+                )
+
+                # Combine target and progress
+                comparison_summary = (
+                    target_summary
+                    .merge(
+                        farmer_target_summary,
+                        on="NGO",
+                        how="left"
+                    )
+                    .merge(
+                        unique_compare_farmers,
+                        on="NGO",
+                        how="left"
+                    )
+                    .merge(
+                        area_compare_summary,
+                        on="NGO",
+                        how="left"
+                    )
+                )
+
+                comparison_summary[
+                    ["Total NF farmers", "Total NF area"]
+                ] = comparison_summary[
+                    ["Total NF farmers", "Total NF area"]
+                ].fillna(0)
+
+                # Farmer achievement percentage
+                comparison_summary["% NF farmers"] = (
+                    comparison_summary["Total NF farmers"]
+                    / pd.to_numeric(
+                        comparison_summary["Target farmers"],
+                        errors="coerce"
+                    ).replace(0, pd.NA)
+                    * 100
+                )
+
+                # Area achievement percentage
+                comparison_summary["% NF area"] = (
+                    comparison_summary["Total NF area"]
+                    / comparison_summary["Target Acres"].replace(0, pd.NA)
+                    * 100
+                )
+
+                # --------------------------------------
+                # DISPLAY TWO TABLES SIDE BY SIDE
+                # --------------------------------------
+
+                st.subheader(
+                    f"NGO-wise NF Target vs Progress – {selected_year}"
+                )
+
+                farmer_progress_col, area_progress_col = st.columns(2)
+
+                # Farmer target vs progress
+                with farmer_progress_col:
+
+                    st.markdown("**NF Farmers – Target vs Progress**")
+
+                    farmer_progress_table = comparison_summary[
+                        [
+                            "NGO",
+                            "Target farmers",
+                            "Total NF farmers",
+                            "% NF farmers"
+                        ]
+                    ].copy()
+
+                    total_target_farmers = pd.to_numeric(
+                        farmer_progress_table["Target farmers"],
+                        errors="coerce"
+                    ).sum()
+
+                    total_nf_farmers = (
+                        valid_compare_farmers["farmer_id"].nunique()
+                    )
+
+                    total_farmer_percentage = (
+                        total_nf_farmers / total_target_farmers * 100
+                        if total_target_farmers > 0
+                        else pd.NA
+                    )
+
+                    farmer_progress_table = pd.concat(
+                        [
+                            farmer_progress_table,
+                            pd.DataFrame([{
+                                "NGO": "Total",
+                                "Target farmers": total_target_farmers,
+                                "Total NF farmers": total_nf_farmers,
+                                "% NF farmers": total_farmer_percentage
+                            }])
+                        ],
+                        ignore_index=True
+                    )
+
+                    st.dataframe(
+                        farmer_progress_table,
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                # Area target vs progress
+                with area_progress_col:
+
+                    st.markdown("**NF Area – Target vs Progress (Acres)**")
+
+                    area_progress_table = comparison_summary[
+                        [
+                            "NGO",
+                            "Target Acres",
+                            "Total NF area",
+                            "% NF area"
+                        ]
+                    ].copy()
+
+                    total_target_area = area_progress_table[
+                        "Target Acres"
+                    ].sum()
+
+                    total_nf_area = unique_compare_plots["area"].sum()
+
+                    total_area_percentage = (
+                        total_nf_area / total_target_area * 100
+                        if total_target_area > 0
+                        else pd.NA
+                    )
+
+                    area_progress_table = pd.concat(
+                        [
+                            area_progress_table,
+                            pd.DataFrame([{
+                                "NGO": "Total",
+                                "Target Acres": total_target_area,
+                                "Total NF area": total_nf_area,
+                                "% NF area": total_area_percentage
+                            }])
+                        ],
+                        ignore_index=True
+                    )
+
+                    st.dataframe(
+                        area_progress_table,
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
 
                 st.subheader(
                     f"NGO-wise NF Target – {selected_year}"
