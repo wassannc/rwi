@@ -959,6 +959,17 @@ if report == "Natural Farming (NF)":
                 == "natural farming"
             ].copy()
 
+            # Separate farmer and acreage targets
+            nf_farmers_df = nf_df[
+                nf_df["Unit"].astype(str).str.strip().str.lower()
+                == "farmers"
+            ].copy()
+
+            nf_acres_df = nf_df[
+                nf_df["Unit"].astype(str).str.strip().str.lower()
+                == "acres"
+            ].copy()
+
             # Apply common NGO filter
             if selected_ngo != "All":
 
@@ -974,18 +985,25 @@ if report == "Natural Farming (NF)":
                     f"Financial year column '{selected_year}' "
                     "was not found in the NF target sheet."
                 )
+                
+                nf_farmers_df = nf_farmers_df[
+                    nf_farmers_df["NGO"].astype(str) == selected_ngo
+                ]
+
+                nf_acres_df = nf_acres_df[
+                    nf_acres_df["NGO"].astype(str) == selected_ngo
+                ]
 
             else:
 
                 # Convert target to numeric
-                nf_df[selected_year] = pd.to_numeric(
-                    nf_df[selected_year],
+                nf_acres_df[selected_year] = pd.to_numeric(
+                    nf_acres_df[selected_year],
                     errors="coerce"
                 ).fillna(0)
 
-                # NGO-wise target summary
                 target_summary = (
-                    nf_df.groupby("NGO", as_index=False)[selected_year]
+                    nf_acres_df.groupby("NGO", as_index=False)[selected_year]
                     .sum()
                 )
 
@@ -999,38 +1017,21 @@ if report == "Natural Farming (NF)":
                 # NF TARGET VS PROGRESS COMPARISON
                 # --------------------------------------
 
-                # Target farmers from Google Sheet, if available
-                possible_farmer_columns = [
-                    "Target Farmers",
-                    "Target farmers",
-                    "target_farmers",
-                    "Target Farmer"
-                ]
+                # Target farmers from Google Sheet
+                nf_farmers_df[selected_year] = pd.to_numeric(
+                    nf_farmers_df[selected_year],
+                    errors="coerce"
+                ).fillna(0)
 
-                farmer_target_col = next(
-                    (
-                        col for col in possible_farmer_columns
-                        if col in nf_df.columns
-                    ),
-                    None
-                )
-
-                if farmer_target_col:
-                    farmer_target_summary = (
-                        nf_df.groupby("NGO", as_index=False)[farmer_target_col]
-                        .sum()
-                        .rename(
-                            columns={
-                                farmer_target_col: "Target farmers"
-                            }
-                        )
+                farmer_target_summary = (
+                    nf_farmers_df.groupby("NGO", as_index=False)[selected_year]
+                    .sum()
+                    .rename(
+                        columns={
+                            selected_year: "Target farmers"
+                        }
                     )
-                else:
-                    farmer_target_summary = target_summary[
-                        ["NGO"]
-                    ].copy()
-                    farmer_target_summary["Target farmers"] = pd.NA
-
+                )
                 # Use all available ODK years and seasons
                 progress_for_compare = filter_df.copy()
 
