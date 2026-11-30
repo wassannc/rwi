@@ -1376,7 +1376,7 @@ if report == "Natural Farming (NF)":
 
                 # Total target
                 total_target = target_summary[
-                    "Target Acres"
+                    "Target hectares"
                 ].sum()
 
                 st.metric(
