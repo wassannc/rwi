@@ -1461,6 +1461,10 @@ elif report == "Fallow Lands":
             )
             .agg(area=("area", "max"))
         )
+        # Convert unique plot area from acres to hectares
+        fallow_unique_plots["area_ha"] = (
+            fallow_unique_plots["area"] * 0.404686
+        )
 
         # ------------------------------------------
         # VILLAGE WISE AND GP WISE TABLES
@@ -1474,9 +1478,9 @@ elif report == "Fallow Lands":
 
             village_area = (
                 fallow_unique_plots
-                .groupby("village", as_index=False)["area"]
+                .groupby("village", as_index=False)["area_ha"]
                 .sum()
-                .rename(columns={"area": "Area covered-acres"})
+                .rename(columns={"area_ha": "Area covered-ha"})
             )
 
             village_farmers = (
@@ -1494,7 +1498,7 @@ elif report == "Fallow Lands":
 
             village_total = pd.DataFrame([{
                 "Village": "Total",
-                "Area covered-acres": fallow_unique_plots["area"].sum(),
+                "Area covered-ha": fallow_unique_plots["area_ha"].sum(),
                 "Farmers covered": valid_fallow_farmers["farmer_id"].nunique()
             }])
 
@@ -1516,9 +1520,9 @@ elif report == "Fallow Lands":
 
             gp_area = (
                 fallow_unique_plots
-                .groupby("gp", as_index=False)["area"]
+                .groupby("gp", as_index=False)["area_ha"]
                 .sum()
-                .rename(columns={"area": "Area covered-acres"})
+                .rename(columns={"area_ha": "Area covered-ha"})
             )
 
             gp_farmers = (
@@ -1544,7 +1548,7 @@ elif report == "Fallow Lands":
 
             gp_total = pd.DataFrame([{
                 "GP": "Total",
-                "Area covered-acres": fallow_unique_plots["area"].sum(),
+                "Area covered-ha": fallow_unique_plots["area_ha"].sum(),
                 "Farmers covered": valid_fallow_farmers["farmer_id"].nunique(),
                 "Villages covered": fallow_unique_plots["village"].nunique()
             }])
@@ -1591,11 +1595,10 @@ elif report == "Fallow Lands":
         # NGO-wise unique plot extent
         ngo_area = (
             fallow_unique_plots
-            .groupby("ngo")["area"]
+            .groupby("ngo")["area_ha"]
             .sum()
-            .reset_index(name="Area covered-acres")
+            .reset_index(name="Area covered-ha")
         )
-
         # Merge progress
         fallow_ngo_summary = (
             ngo_locations
@@ -1668,12 +1671,12 @@ elif report == "Fallow Lands":
             "GPs covered": fallow_progress_filtered["gp"].nunique(),
             "Villages covered": fallow_progress_filtered["village"].nunique(),
             "Farmers covered": valid_fallow_farmers["farmer_id"].nunique(),
-            "Area covered-acres": fallow_unique_plots["area"].sum(),
-            "Target acres": fallow_targets["Target acres"].sum(),
+            "Area covered-ha": fallow_unique_plots["area_ha"].sum(),
+            "Target area-ha": fallow_targets["Target area-ha"].sum(),
             "% of area": (
-                fallow_unique_plots["area"].sum()
-                / fallow_targets["Target acres"].sum() * 100
-                if fallow_targets["Target acres"].sum() > 0
+                fallow_unique_plots["area_ha"].sum()
+                / fallow_targets["Target area-ha"].sum() * 100
+                if fallow_targets["Target area-ha"].sum() > 0
                 else pd.NA
             )
         }])
@@ -1691,7 +1694,7 @@ elif report == "Fallow Lands":
                     "Villages covered",
                     "Target acres",
                     "Farmers covered",
-                    "Area covered-acres",
+                    "Area covered-ha",
                     "% of area"
                 ]
             ],
