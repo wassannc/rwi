@@ -301,6 +301,7 @@ if selected_village != "All" and not filter_df.empty:
 # --------------------------------------------------
 # FINANCIAL YEAR FILTER
 # --------------------------------------------------
+
 year_columns = [
     "All",
     "2024-25",
@@ -308,16 +309,16 @@ year_columns = [
     "2026-27",
     "2027-28"
 ]
+
 with filter5:
-selected_year = st.selectbox(
-    "Select Financial Year",
-    year_columns,
-    key="common_year"
-)
+
+    selected_year = st.selectbox(
+        "Select Financial Year",
+        year_columns,
+        key="common_year"
+    )
 
 st.divider()
-
-
 # --------------------------------------------------
 # FALLOW LANDS - APPLY COMMON FILTERS
 # --------------------------------------------------
