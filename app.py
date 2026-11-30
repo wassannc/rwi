@@ -1326,14 +1326,14 @@ if report == "Natural Farming (NF)":
                     area_progress_table = comparison_summary[
                         [
                             "NGO",
-                            "Target Acres",
+                            "Target hectares",
                             "Total NF area",
                             "% NF area"
                         ]
                     ].copy()
 
                     total_target_area = area_progress_table[
-                        "Target Acres"
+                        "Target hectares"
                     ].sum()
 
                     total_nf_area = unique_compare_plots["area"].sum()
