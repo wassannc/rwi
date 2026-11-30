@@ -1621,17 +1621,25 @@ elif report == "Fallow Lands":
                 == selected_ngo.strip().upper()
             ]
 
-        fallow_target_df[selected_year] = pd.to_numeric(
-            fallow_target_df[selected_year],
+        
+        # Select target column based on financial year
+        if selected_year == "All":
+            target_column = "Total Target"
+        else:
+            target_column = selected_year
+
+        fallow_target_df[target_column] = pd.to_numeric(
+            fallow_target_df[target_column],
             errors="coerce"
         ).fillna(0)
 
         fallow_targets = (
             fallow_target_df
-            .groupby("NGO", as_index=False)[selected_year]
+            .groupby("NGO", as_index=False)[target_column]
             .sum()
-            .rename(columns={selected_year: "Target acres"})
+            .rename(columns={target_column: "Target acres"})
         )
+
 
         fallow_ngo_summary = fallow_ngo_summary.rename(
             columns={"ngo": "NGO"}
