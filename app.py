@@ -1553,7 +1553,137 @@ elif report == "Fallow Lands":
                 hide_index=True,
                 height=350
             )
+        
+        # ------------------------------------------
+        # NGO WISE PROJECT LEVEL SUMMARY
+        # ------------------------------------------
 
+        st.subheader("NGO wise report / Project level report")
+
+        # NGO-wise GP and village coverage
+        ngo_locations = (
+            fallow_progress_filtered
+            .groupby("ngo")
+            .agg(
+                **{
+                    "GPs covered": ("gp", "nunique"),
+                    "Villages covered": ("village", "nunique")
+                }
+            )
+            .reset_index()
+        )
+
+        # NGO-wise unique farmers
+        ngo_farmers = (
+            valid_fallow_farmers
+            .groupby("ngo")["farmer_id"]
+            .nunique()
+            .reset_index(name="Farmers covered")
+        )
+
+        # NGO-wise unique plot extent
+        ngo_area = (
+            fallow_unique_plots
+            .groupby("ngo")["area"]
+            .sum()
+            .reset_index(name="Area covered-acres")
+        )
+
+        # Merge progress
+        fallow_ngo_summary = (
+            ngo_locations
+            .merge(ngo_farmers, on="ngo", how="left")
+            .merge(ngo_area, on="ngo", how="left")
+        )
+
+        # Fallow acreage targets from Google Sheet
+        fallow_target_df = targets_df[
+            targets_df["Activity"]
+            .astype(str).str.strip().str.lower()
+            == "fallows"
+        ].copy()
+
+        fallow_target_df = fallow_target_df[
+            fallow_target_df["Unit"]
+            .astype(str).str.strip().str.lower()
+            == "acres"
+        ].copy()
+
+        if selected_ngo != "All":
+            fallow_target_df = fallow_target_df[
+                fallow_target_df["NGO"].astype(str).str.strip().str.upper()
+                == selected_ngo.strip().upper()
+            ]
+
+        fallow_target_df[selected_year] = pd.to_numeric(
+            fallow_target_df[selected_year],
+            errors="coerce"
+        ).fillna(0)
+
+        fallow_targets = (
+            fallow_target_df
+            .groupby("NGO", as_index=False)[selected_year]
+            .sum()
+            .rename(columns={selected_year: "Target acres"})
+        )
+
+        fallow_ngo_summary = fallow_ngo_summary.rename(
+            columns={"ngo": "NGO"}
+        )
+
+        fallow_ngo_summary = fallow_ngo_summary.merge(
+            fallow_targets,
+            on="NGO",
+            how="left"
+        )
+
+        fallow_ngo_summary["Target acres"] = (
+            fallow_ngo_summary["Target acres"].fillna(0)
+        )
+
+        fallow_ngo_summary["% of area"] = (
+            fallow_ngo_summary["Area covered-acres"]
+            / fallow_ngo_summary["Target acres"].replace(0, pd.NA)
+            * 100
+        )
+
+        # Total row
+        fallow_total = pd.DataFrame([{
+            "NGO": "Total",
+            "GPs covered": fallow_progress_filtered["gp"].nunique(),
+            "Villages covered": fallow_progress_filtered["village"].nunique(),
+            "Farmers covered": valid_fallow_farmers["farmer_id"].nunique(),
+            "Area covered-acres": fallow_unique_plots["area"].sum(),
+            "Target acres": fallow_targets["Target acres"].sum(),
+            "% of area": (
+                fallow_unique_plots["area"].sum()
+                / fallow_targets["Target acres"].sum() * 100
+                if fallow_targets["Target acres"].sum() > 0
+                else pd.NA
+            )
+        }])
+
+        fallow_ngo_summary = pd.concat(
+            [fallow_ngo_summary, fallow_total],
+            ignore_index=True
+        )
+
+        st.dataframe(
+            fallow_ngo_summary[
+                [
+                    "NGO",
+                    "GPs covered",
+                    "Villages covered",
+                    "Target acres",
+                    "Farmers covered",
+                    "Area covered-acres",
+                    "% of area"
+                ]
+            ],
+            use_container_width=True,
+            hide_index=True
+        )
+ 
 elif report == "Water Sharing":
 
     st.header("Water Sharing Report")
