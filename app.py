@@ -1698,6 +1698,42 @@ elif report == "Fallow Lands":
             use_container_width=True,
             hide_index=True
         )
+    
+        # ------------------------------------------
+        # OVERALL FALLOW LANDS TARGET VS ACHIEVEMENT
+        # ------------------------------------------
+
+        st.subheader("Overall Fallow Lands – Target vs Achievement")
+
+        import altair as alt
+
+        chart_df = fallow_ngo_summary[
+            fallow_ngo_summary["NGO"] != "Total"
+        ][
+            ["NGO", "Target acres", "Area covered-acres"]
+        ].copy()
+
+        chart_df = chart_df.melt(
+            id_vars="NGO",
+            value_vars=["Target acres", "Area covered-acres"],
+            var_name="Status",
+            value_name="Acres"
+        )
+
+        fallow_chart = alt.Chart(chart_df).mark_bar().encode(
+            x=alt.X("Acres:Q", title="Area (Acres)"),
+            y=alt.Y("NGO:N", sort="-x", title="NGO"),
+            color=alt.Color("Status:N", title=""),
+            xOffset="Status:N",
+            tooltip=["NGO", "Status", alt.Tooltip("Acres:Q", format=",.2f")]
+        ).properties(
+            height=350
+        )
+
+        st.altair_chart(
+            fallow_chart,
+            use_container_width=True
+        )
  
 elif report == "Water Sharing":
 
