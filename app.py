@@ -194,7 +194,7 @@ filter_df = progress_df.copy()
 # NGO names come from Google Sheets
 # --------------------------------------------------
 
-filter1, filter2, filter3, filter4 = st.columns(4)
+filter1, filter2, filter3, filter4, filter5 = st.columns(5)
 
 with filter1:
 
@@ -308,7 +308,7 @@ year_columns = [
     "2026-27",
     "2027-28"
 ]
-
+with filter5:
 selected_year = st.selectbox(
     "Select Financial Year",
     year_columns,
