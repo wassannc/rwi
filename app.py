@@ -1724,7 +1724,7 @@ elif report == "Fallow Lands":
         )
 
         fallow_chart = alt.Chart(chart_df).mark_bar().encode(
-            x=alt.X("Acres:Q", title="Area (Acres)"),
+            x=alt.X("Acres:Q", title="Area (Ha)"),
             y=alt.Y("NGO:N", sort="-x", title="NGO"),
             color=alt.Color("Status:N", title=""),
             xOffset="Status:N",
