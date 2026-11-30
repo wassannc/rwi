@@ -1692,7 +1692,7 @@ elif report == "Fallow Lands":
                     "NGO",
                     "GPs covered",
                     "Villages covered",
-                    "Target acres",
+                    "Target area-ha",
                     "Farmers covered",
                     "Area covered-ha",
                     "% of area"
