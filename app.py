@@ -1660,7 +1660,7 @@ elif report == "Fallow Lands":
         )
 
         fallow_ngo_summary["% of area"] = (
-            fallow_ngo_summary["Area covered-acres"]
+            fallow_ngo_summary["Area covered-ha"]
             / fallow_ngo_summary["Target acres"].replace(0, pd.NA)
             * 100
         )
@@ -1713,12 +1713,12 @@ elif report == "Fallow Lands":
         chart_df = fallow_ngo_summary[
             fallow_ngo_summary["NGO"] != "Total"
         ][
-            ["NGO", "Target acres", "Area covered-acres"]
+            ["NGO", "Target acres", "Area covered-ha"]
         ].copy()
 
         chart_df = chart_df.melt(
             id_vars="NGO",
-            value_vars=["Target acres", "Area covered-acres"],
+            value_vars=["Target acres", "Area covered-ha"],
             var_name="Status",
             value_name="Acres"
         )
