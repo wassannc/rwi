@@ -1122,17 +1122,34 @@ if report == "Natural Farming (NF)":
                 # --------------------------------------
 
                 # Target farmers from Google Sheet
-                nf_farmers_df[selected_year] = pd.to_numeric(
+                nf_farmers_df[target_column] = pd.to_numeric(
                     nf_farmers_df[target_column],
                     errors="coerce"
                 ).fillna(0)
-
+                
                 farmer_target_summary = (
-                    nf_farmers_df.groupby("NGO", as_index=False)[selected_year]
+                    nf_farmers_df
+                    .groupby("NGO", as_index=False)[target_column]
                     .sum()
                     .rename(
                         columns={
-                            selected_year: "Target farmers"
+                            target_column: "Target farmers"
+                        }
+                    )
+                )
+                # Target hectares from Google Sheet
+                nf_acres_df[target_column] = pd.to_numeric(
+                    nf_acres_df[target_column],
+                    errors="coerce"
+                ).fillna(0)
+                
+                target_summary = (
+                    nf_acres_df
+                    .groupby("NGO", as_index=False)[target_column]
+                    .sum()
+                    .rename(
+                        columns={
+                            target_column: "Target Acres"
                         }
                     )
                 )
@@ -1187,9 +1204,14 @@ if report == "Natural Farming (NF)":
                     .agg(area=("area", "max"))
                 )
 
+                # Convert unique NF plot area from acres to hectares
+                unique_compare_plots["area_ha"] = (
+                    unique_compare_plots["area"] * 0.404686
+                )
+                
                 area_compare_summary = (
                     unique_compare_plots
-                    .groupby("ngo")["area"]
+                    .groupby("ngo")["area_ha"]
                     .sum()
                     .reset_index(name="Total NF area")
                     .rename(columns={"ngo": "NGO"})
@@ -1234,7 +1256,7 @@ if report == "Natural Farming (NF)":
                 # Area achievement percentage
                 comparison_summary["% NF area"] = (
                     comparison_summary["Total NF area"]
-                    / comparison_summary["Target Acres"].replace(0, pd.NA)
+                    / comparison_summary["Target hectares"].replace(0, pd.NA)
                     * 100
                 )
 
