@@ -626,8 +626,8 @@ if report == "Natural Farming (NF)":
                     )
                     .agg(
                         **{
-                            "NF extent-acres": (
-                                "area",
+                            "NF extent-ha": (
+                                "area-ha",
                                 "sum"
                             )
                         }
@@ -709,7 +709,7 @@ if report == "Natural Farming (NF)":
                                 valid_farmers["farmer_id"].nunique()
                             ),
                             "NF extent-acres": (
-                                gp_unique_plots["area"].sum()
+                                gp_unique_plots["area_ha"].sum()
                             )
                         }
                     ]
