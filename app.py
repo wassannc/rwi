@@ -298,12 +298,11 @@ if selected_village != "All" and not filter_df.empty:
         == selected_village
     ]
 
-
 # --------------------------------------------------
 # FINANCIAL YEAR FILTER
 # --------------------------------------------------
-
 year_columns = [
+    "All",
     "2024-25",
     "2025-26",
     "2026-27",
