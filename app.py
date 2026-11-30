@@ -1149,7 +1149,7 @@ if report == "Natural Farming (NF)":
                     .sum()
                     .rename(
                         columns={
-                            target_column: "Target Acres"
+                            target_column: "Target hectares"
                         }
                     )
                 )
