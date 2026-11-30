@@ -448,7 +448,7 @@ if report == "Natural Farming (NF)":
             with village_col:
 
                 st.subheader(
-                    "Village / Crop wise NF Extent in Acres"
+                    "Village / Crop wise NF Extent in Ha"
                 )
 
                 # Unique plots within village and crop
@@ -468,6 +468,11 @@ if report == "Natural Farming (NF)":
                     )
                 )
 
+                # Convert unique village plot areas from acres to hectares
+                village_unique_plots["area_ha"] = (
+                    village_unique_plots["area"] * 0.404686
+                )
+
                 # Village crop-wise extent
                 village_extent = (
                     village_unique_plots
@@ -481,8 +486,8 @@ if report == "Natural Farming (NF)":
                     )
                     .agg(
                         **{
-                            "NF extent-acres": (
-                                "area",
+                            "NF extent-ha": (
+                                "area_ha",
                                 "sum"
                             )
                         }
@@ -532,7 +537,7 @@ if report == "Natural Farming (NF)":
                         "crop_type",
                         "main_crop",
                         "Total farmers",
-                        "NF extent-acres"
+                        "NF extent-ha"
                     ]
                 ]
 
@@ -554,8 +559,8 @@ if report == "Natural Farming (NF)":
                             "Total farmers": (
                                 valid_farmers["farmer_id"].nunique()
                             ),
-                            "NF extent-acres": (
-                                village_unique_plots["area"].sum()
+                            "NF extent-ha": (
+                                village_unique_plots["area_ha"].sum()
                             )
                         }
                     ]
@@ -583,7 +588,7 @@ if report == "Natural Farming (NF)":
             with gp_col:
 
                 st.subheader(
-                    "GP / Crop wise NF Extent in Acres"
+                    "GP / Crop wise NF Extent in Ha"
                 )
 
                 # Unique plots within GP and crop
@@ -602,6 +607,10 @@ if report == "Natural Farming (NF)":
                     .agg(
                         area=("area", "max")
                     )
+                )
+                # Convert unique GP plot areas from acres to hectares
+                gp_unique_plots["area_ha"] = (
+                    gp_unique_plots["area"] * 0.404686
                 )
 
                 # GP crop-wise extent
@@ -673,7 +682,7 @@ if report == "Natural Farming (NF)":
                         "crop_type",
                         "main_crop",
                         "Total farmers",
-                        "NF extent-acres"
+                        "NF extent-ha"
                     ]
                 ]
 
