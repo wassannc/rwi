@@ -1671,8 +1671,8 @@ elif report == "Fallow Lands":
             "GPs covered": fallow_progress_filtered["gp"].nunique(),
             "Villages covered": fallow_progress_filtered["village"].nunique(),
             "Farmers covered": valid_fallow_farmers["farmer_id"].nunique(),
-            "Area covered-ha": fallow_unique_plots["area_ha"].sum(),
             "Target area-ha": fallow_targets["Target area-ha"].sum(),
+            "Area covered-ha": fallow_unique_plots["area_ha"].sum(),
             "% of area": (
                 fallow_unique_plots["area_ha"].sum()
                 / fallow_targets["Target area-ha"].sum() * 100
