@@ -1641,7 +1641,7 @@ elif report == "Fallow Lands":
             fallow_target_df
             .groupby("NGO", as_index=False)[target_column]
             .sum()
-            .rename(columns={target_column: "Target acres"})
+            .rename(columns={target_column: "Target area-ha"})
         )
 
 
