@@ -972,7 +972,7 @@ if report == "Natural Farming (NF)":
                     "GPs covered",
                     "Villages covered",
                     "Farmers covered",
-                    "Extent covered-acres",
+                    "Extent covered-ha",
                     "% NF Farmers"
                 ]
             ].copy()
@@ -1002,7 +1002,7 @@ if report == "Natural Farming (NF)":
                     "GPs covered": awareness_df["gp"].nunique(),
                     "Villages covered": valid_villages.shape[0],
                     "Farmers covered": total_covered_farmers,
-                    "Extent covered-acres": ngo_unique_plots["area"].sum(),
+                    "Extent covered-ha": ngo_unique_plots["area_ha"].sum(),
                     "% NF Farmers": total_percentage
                 }]
             )
@@ -1049,7 +1049,7 @@ if report == "Natural Farming (NF)":
 
             nf_acres_df = nf_df[
                 nf_df["Unit"].astype(str).str.strip().str.lower()
-                == "acres"
+                == "hectares"
             ].copy()
 
             # Apply common NGO filter
