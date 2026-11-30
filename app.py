@@ -1123,7 +1123,7 @@ if report == "Natural Farming (NF)":
 
                 # Target farmers from Google Sheet
                 nf_farmers_df[selected_year] = pd.to_numeric(
-                    nf_farmers_df[selected_year],
+                    nf_farmers_df[target_column],
                     errors="coerce"
                 ).fillna(0)
 
