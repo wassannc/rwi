@@ -81,6 +81,37 @@ def load_nf_progress():
     ).fillna("")
 
     return progress_df
+
+
+@st.cache_data(ttl=300)
+def load_fallow_progress():
+
+    odk_url = st.secrets["ODK_URL"].rstrip("/")
+    username = st.secrets["USERNAME"]
+    password = st.secrets["PASSWORD"]
+    project_id = st.secrets["PROJECT_ID"]
+
+    entity_list = "farmers-fallow"
+
+    url = (
+        f"{odk_url}/projects/{project_id}"
+        f"/datasets/{entity_list}/entities.csv"
+    )
+
+    response = requests.get(
+        url,
+        auth=(username, password),
+        timeout=120
+    )
+
+    response.raise_for_status()
+
+    fallow_df = pd.read_csv(
+        StringIO(response.text),
+        dtype=str
+    ).fillna("")
+
+    return fallow_df
 # --------------------------------------------------
 # SIDEBAR REPORT NAVIGATION
 # --------------------------------------------------
@@ -124,6 +155,7 @@ except Exception as e:
 
 try:
     progress_df = load_nf_progress()
+    fallow_df = load_fallow_progress()
 
 except Exception as e:
     progress_df = pd.DataFrame()
@@ -1320,16 +1352,170 @@ if report == "Natural Farming (NF)":
         st.error("Unable to process NF target data.")
         st.exception(e)
 
-
 # --------------------------------------------------
-# OTHER REPORTS
+# FALLOW LANDS REPORT
 # --------------------------------------------------
 
 elif report == "Fallow Lands":
 
     st.header("Fallow Lands Report")
-    st.info("Fallow Lands report will be developed.")
 
+    # Load Fallow Lands Entity records
+    fallow_progress_filtered = fallow_df.copy()
+
+    if fallow_progress_filtered.empty:
+
+        st.warning("No Fallow Lands Entity records available.")
+
+    else:
+
+        # ------------------------------------------
+        # CLEAN ENTITY DATA
+        # ------------------------------------------
+
+        text_columns = [
+            "ngo", "block", "gp", "village",
+            "farmer_id", "plot_id"
+        ]
+
+        for col in text_columns:
+            fallow_progress_filtered[col] = (
+                fallow_progress_filtered[col]
+                .astype(str)
+                .str.strip()
+            )
+
+        fallow_progress_filtered["area"] = pd.to_numeric(
+            fallow_progress_filtered["area"],
+            errors="coerce"
+        ).fillna(0)
+
+        # Valid farmer records
+        valid_fallow_farmers = fallow_progress_filtered[
+            (fallow_progress_filtered["farmer_id"] != "")
+            & (fallow_progress_filtered["farmer_id"].str.lower() != "nan")
+        ]
+
+        # Valid plot records
+        valid_fallow_plots = fallow_progress_filtered[
+            (fallow_progress_filtered["plot_id"] != "")
+            & (fallow_progress_filtered["plot_id"].str.lower() != "nan")
+        ]
+
+        # ------------------------------------------
+        # UNIQUE PLOT EXTENT
+        # ------------------------------------------
+
+        fallow_unique_plots = (
+            valid_fallow_plots
+            .groupby(
+                [
+                    "ngo", "block", "gp",
+                    "village", "farmer_id", "plot_id"
+                ],
+                as_index=False
+            )
+            .agg(area=("area", "max"))
+        )
+
+        # ------------------------------------------
+        # VILLAGE WISE AND GP WISE TABLES
+        # ------------------------------------------
+
+        village_col, gp_col = st.columns(2)
+
+        with village_col:
+
+            st.subheader("Village-wise Fallow Lands Progress")
+
+            village_area = (
+                fallow_unique_plots
+                .groupby("village", as_index=False)["area"]
+                .sum()
+                .rename(columns={"area": "Area covered-acres"})
+            )
+
+            village_farmers = (
+                valid_fallow_farmers
+                .groupby("village")["farmer_id"]
+                .nunique()
+                .reset_index(name="Farmers covered")
+            )
+
+            village_summary = village_area.merge(
+                village_farmers,
+                on="village",
+                how="left"
+            ).rename(columns={"village": "Village"})
+
+            village_total = pd.DataFrame([{
+                "Village": "Total",
+                "Area covered-acres": fallow_unique_plots["area"].sum(),
+                "Farmers covered": valid_fallow_farmers["farmer_id"].nunique()
+            }])
+
+            village_summary = pd.concat(
+                [village_summary, village_total],
+                ignore_index=True
+            )
+
+            st.dataframe(
+                village_summary,
+                use_container_width=True,
+                hide_index=True,
+                height=350
+            )
+
+        with gp_col:
+
+            st.subheader("GP-wise Fallow Lands Progress")
+
+            gp_area = (
+                fallow_unique_plots
+                .groupby("gp", as_index=False)["area"]
+                .sum()
+                .rename(columns={"area": "Area covered-acres"})
+            )
+
+            gp_farmers = (
+                valid_fallow_farmers
+                .groupby("gp")["farmer_id"]
+                .nunique()
+                .reset_index(name="Farmers covered")
+            )
+
+            gp_villages = (
+                fallow_unique_plots
+                .groupby("gp")["village"]
+                .nunique()
+                .reset_index(name="Villages covered")
+            )
+
+            gp_summary = (
+                gp_area
+                .merge(gp_farmers, on="gp", how="left")
+                .merge(gp_villages, on="gp", how="left")
+                .rename(columns={"gp": "GP"})
+            )
+
+            gp_total = pd.DataFrame([{
+                "GP": "Total",
+                "Area covered-acres": fallow_unique_plots["area"].sum(),
+                "Farmers covered": valid_fallow_farmers["farmer_id"].nunique(),
+                "Villages covered": fallow_unique_plots["village"].nunique()
+            }])
+
+            gp_summary = pd.concat(
+                [gp_summary, gp_total],
+                ignore_index=True
+            )
+
+            st.dataframe(
+                gp_summary,
+                use_container_width=True,
+                hide_index=True,
+                height=350
+            )
 
 elif report == "Water Sharing":
 
