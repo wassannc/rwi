@@ -627,7 +627,7 @@ if report == "Natural Farming (NF)":
                     .agg(
                         **{
                             "NF extent-ha": (
-                                "area-ha",
+                                "area_ha",
                                 "sum"
                             )
                         }
