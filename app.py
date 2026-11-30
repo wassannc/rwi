@@ -317,6 +317,43 @@ selected_year = st.selectbox(
 )
 
 st.divider()
+
+
+# --------------------------------------------------
+# FALLOW LANDS - APPLY COMMON FILTERS
+# --------------------------------------------------
+
+fallow_filter_df = fallow_df.copy()
+
+# NGO filter
+if selected_ngo != "All":
+    fallow_filter_df = fallow_filter_df[
+        fallow_filter_df["ngo"]
+        .astype(str).str.strip().str.upper()
+        == selected_ngo.strip().upper()
+    ]
+
+# Block filter
+if selected_block != "All":
+    fallow_filter_df = fallow_filter_df[
+        fallow_filter_df["block"].astype(str).str.strip()
+        == selected_block
+    ]
+
+# GP filter
+if selected_gp != "All":
+    fallow_filter_df = fallow_filter_df[
+        fallow_filter_df["gp"].astype(str).str.strip()
+        == selected_gp
+    ]
+
+# Village filter
+if selected_village != "All":
+    fallow_filter_df = fallow_filter_df[
+        fallow_filter_df["village"].astype(str).str.strip()
+        == selected_village
+    ]
+
 # --------------------------------------------------
 # NATURAL FARMING REPORT
 # --------------------------------------------------
@@ -1361,7 +1398,7 @@ elif report == "Fallow Lands":
     st.header("Fallow Lands Report")
 
     # Load Fallow Lands Entity records
-    fallow_progress_filtered = fallow_df.copy()
+    fallow_progress_filtered = fallow_filter_df.copy()
 
     if fallow_progress_filtered.empty:
 
