@@ -1398,6 +1398,13 @@ elif report == "Fallow Lands":
 
     # Load Fallow Lands Entity records
     fallow_progress_filtered = fallow_filter_df.copy()
+    # Apply financial year filter
+    if selected_year != "All":
+        fallow_progress_filtered = fallow_progress_filtered[
+            fallow_progress_filtered["year"]
+            .astype(str).str.strip()
+            == selected_year
+        ]
 
     if fallow_progress_filtered.empty:
 
