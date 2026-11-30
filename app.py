@@ -1060,40 +1060,62 @@ if report == "Natural Farming (NF)":
                     == selected_ngo
                 ]
 
-            # Check selected financial year
-            if selected_year not in nf_df.columns:
-
+            # Select target column based on financial year
+            if selected_year == "All":
+                target_column = "Total Target"
+            else:
+                target_column = selected_year
+            
+            if target_column not in nf_df.columns:
+            
                 st.error(
-                    f"Financial year column '{selected_year}' "
+                    f"Target column '{target_column}' "
                     "was not found in the NF target sheet."
                 )
-                
-                nf_farmers_df = nf_farmers_df[
-                    nf_farmers_df["NGO"].astype(str) == selected_ngo
-                ]
-
-                nf_acres_df = nf_acres_df[
-                    nf_acres_df["NGO"].astype(str) == selected_ngo
-                ]
-
+            
             else:
-
-                # Convert target to numeric
-                nf_acres_df[selected_year] = pd.to_numeric(
-                    nf_acres_df[selected_year],
+            
+                # Filter farmer targets
+                nf_farmers_df = nf_df[
+                    nf_df["Unit"].astype(str).str.strip().str.lower()
+                    == "farmers"
+                ].copy()
+            
+                # Filter hectare targets
+                nf_acres_df = nf_df[
+                    nf_df["Unit"].astype(str).str.strip().str.lower()
+                    == "hectares"
+                ].copy()
+            
+                # Apply NGO filter
+                if selected_ngo != "All":
+            
+                    nf_farmers_df = nf_farmers_df[
+                        nf_farmers_df["NGO"].astype(str).str.strip()
+                        == selected_ngo
+                    ]
+            
+                    nf_acres_df = nf_acres_df[
+                        nf_acres_df["NGO"].astype(str).str.strip()
+                        == selected_ngo
+                    ]
+            
+                # Convert targets to numeric
+                nf_farmers_df[target_column] = pd.to_numeric(
+                    nf_farmers_df[target_column],
                     errors="coerce"
                 ).fillna(0)
-
-                target_summary = (
-                    nf_acres_df.groupby("NGO", as_index=False)[selected_year]
-                    .sum()
-                )
-
-                target_summary = target_summary.rename(
-                    columns={
-                        selected_year: "Target area-ha"
-                    }
-                )
+            
+                nf_acres_df[target_column] = pd.to_numeric(
+                    nf_acres_df[target_column],
+                    errors="coerce"
+                ).fillna(0)
+            
+                # Total farmer target
+                target_farmers = nf_farmers_df[target_column].sum()
+            
+                # Total hectare target
+                target_hectares = nf_acres_df[target_column].sum()
             
                 # --------------------------------------
                 # NF TARGET VS PROGRESS COMPARISON
