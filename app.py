@@ -809,12 +809,16 @@ if report == "Natural Farming (NF)":
             )
             .agg(area=("area", "max"))
         )
+        # Convert unique plot extent from acres to hectares
+        ngo_unique_plots["area_ha"] = (
+            ngo_unique_plots["area"] * 0.404686
+        )
 
         ngo_extent = (
             ngo_unique_plots
-            .groupby("ngo")["area"]
+            .groupby("ngo")["area_ha"]
             .sum()
-            .reset_index(name="Extent covered-acres")
+            .reset_index(name="Extent covered-ha")
         )
 
         ngo_summary = (
