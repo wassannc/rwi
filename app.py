@@ -1078,7 +1078,7 @@ if report == "Natural Farming (NF)":
 
                 target_summary = target_summary.rename(
                     columns={
-                        selected_year: "Target Acres"
+                        selected_year: "Target area-ha"
                     }
                 )
             
@@ -1656,7 +1656,7 @@ elif report == "Fallow Lands":
         )
 
         fallow_ngo_summary["Target acres"] = (
-            fallow_ngo_summary["Target acres"].fillna(0)
+            fallow_ngo_summary["Target area-ha"].fillna(0)
         )
 
         fallow_ngo_summary["% of area"] = (
