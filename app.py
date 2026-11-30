@@ -608,11 +608,11 @@ if report == "Natural Farming (NF)":
                         area=("area", "max")
                     )
                 )
+                
                 # Convert unique GP plot areas from acres to hectares
                 gp_unique_plots["area_ha"] = (
                     gp_unique_plots["area"] * 0.404686
                 )
-
                 # GP crop-wise extent
                 gp_extent = (
                     gp_unique_plots
