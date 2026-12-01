@@ -112,6 +112,34 @@ def load_fallow_progress():
     ).fillna("")
 
     return fallow_df
+    
+@st.cache_data(ttl=300)
+def load_cb_progress():
+
+    odk_url = st.secrets["ODK_URL"].rstrip("/")
+    username = st.secrets["USERNAME"]
+    password = st.secrets["PASSWORD"]
+    project_id = st.secrets["PROJECT_ID"]
+
+    form_id = "Capacity_building"
+
+    url = (
+        f"{odk_url}/v1/projects/{project_id}"
+        f"/forms/{form_id}.svc/Submissions"
+    )
+
+    response = requests.get(
+        url,
+        auth=(username, password),
+        params={"$top": 10000},
+        timeout=120
+    )
+
+    response.raise_for_status()
+
+    cb_df = pd.DataFrame(response.json().get("value", []))
+
+    return cb_df.fillna("")
 # --------------------------------------------------
 # SIDEBAR REPORT NAVIGATION
 # --------------------------------------------------
@@ -1798,34 +1826,6 @@ elif report == "Fallow Lands":
             use_container_width=True
         )
         
-@st.cache_data(ttl=300)
-def load_cb_progress():
-
-    odk_url = st.secrets["ODK_URL"].rstrip("/")
-    username = st.secrets["USERNAME"]
-    password = st.secrets["PASSWORD"]
-    project_id = st.secrets["PROJECT_ID"]
-
-    form_id = "Capacity_building"
-
-    url = (
-        f"{odk_url}/v1/projects/{project_id}"
-        f"/forms/{form_id}.svc/Submissions"
-    )
-
-    response = requests.get(
-        url,
-        auth=(username, password),
-        params={"$top": 10000},
-        timeout=120
-    )
-
-    response.raise_for_status()
-
-    cb_df = pd.DataFrame(response.json().get("value", []))
-
-    return cb_df.fillna("")
- 
 elif report == "Water Sharing":
 
     st.header("Water Sharing Report")
