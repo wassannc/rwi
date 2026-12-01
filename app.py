@@ -124,7 +124,7 @@ def load_cb_progress():
     form_id = "Capacity_building"
 
     url = (
-        f"{odk_url}/v1/projects/{project_id}"
+        f"{odk_url}/projects/{project_id}"
         f"/forms/{form_id}.svc/Submissions"
     )
 
