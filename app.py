@@ -1846,9 +1846,9 @@ st.caption(
     "RWI | MIS & Monitoring Reporting System"
 )
 
-    elif report == "Capacity Building":
+elif report == "Capacity Building":
     
-        st.header("Farmers Aware of Natural Farming")
+    st.header("Farmers Aware of Natural Farming")
         
         if not cb_df.empty:
         
