@@ -1864,3 +1864,13 @@ if report == "Capacity Building":
     st.write(cb_df.columns.tolist())
 
     st.dataframe(cb_df.head(5))
+
+    st.subheader("Field Details")
+
+    if not cb_df.empty:
+
+        for col in ["CB_info", "participants_location", "Cb_info1"]:
+
+            st.write("Group:", col)
+
+            st.write(cb_df.iloc[0][col])
