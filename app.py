@@ -156,11 +156,14 @@ except Exception as e:
 try:
     progress_df = load_nf_progress()
     fallow_df = load_fallow_progress()
+    cb_df = load_cb_progress()
 
 except Exception as e:
     progress_df = pd.DataFrame()
+    fallow_df = pd.DataFrame()
+    cb_df = pd.DataFrame()
 
-    st.error("Unable to load NF Entity data.")
+    st.error("Unable to load ODK data.")
     st.exception(e)
 
 
@@ -1794,6 +1797,34 @@ elif report == "Fallow Lands":
             fallow_chart,
             use_container_width=True
         )
+        
+@st.cache_data(ttl=300)
+def load_cb_progress():
+
+    odk_url = st.secrets["ODK_URL"].rstrip("/")
+    username = st.secrets["USERNAME"]
+    password = st.secrets["PASSWORD"]
+    project_id = st.secrets["PROJECT_ID"]
+
+    form_id = "Capacity_building"
+
+    url = (
+        f"{odk_url}/v1/projects/{project_id}"
+        f"/forms/{form_id}.svc/Submissions"
+    )
+
+    response = requests.get(
+        url,
+        auth=(username, password),
+        params={"$top": 10000},
+        timeout=120
+    )
+
+    response.raise_for_status()
+
+    cb_df = pd.DataFrame(response.json().get("value", []))
+
+    return cb_df.fillna("")
  
 elif report == "Water Sharing":
 
@@ -1822,3 +1853,14 @@ st.divider()
 st.caption(
     "RWI | MIS & Monitoring Reporting System"
 )
+
+if report == "Capacity Building":
+
+    st.header("Capacity Building - Data Check")
+
+    st.write("Total submissions:", len(cb_df))
+
+    st.write("Available columns:")
+    st.write(cb_df.columns.tolist())
+
+    st.dataframe(cb_df.head(5))
