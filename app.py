@@ -1883,6 +1883,32 @@ elif report == "Capacity Building":
             cb_data[col] = pd.to_numeric(
                 cb_data[col], errors="coerce"
             ).fillna(0)
+
+        # Apply common report filters to Capacity Building data
+
+        if selected_ngo != "All":
+            cb_data = cb_data[
+                cb_data["NGO"].astype(str).str.strip().str.upper()
+                == selected_ngo.strip().upper()
+            ]
+        
+        if selected_block != "All":
+            cb_data = cb_data[
+                cb_data["Block"].astype(str).str.strip()
+                == selected_block
+            ]
+        
+        if selected_gp != "All":
+            cb_data = cb_data[
+                cb_data["GP"].astype(str).str.strip()
+                == selected_gp
+            ]
+        
+        if selected_village != "All":
+            cb_data = cb_data[
+                cb_data["Village"].astype(str).str.strip()
+                == selected_village
+            ]
     
         # Condition 1: Training type must be Training
         training_filter = (
