@@ -1856,21 +1856,50 @@ st.caption(
 
 if report == "Capacity Building":
 
-    st.header("Capacity Building - Data Check")
-
-    st.write("Total submissions:", len(cb_df))
-
-    st.write("Available columns:")
-    st.write(cb_df.columns.tolist())
-
-    st.dataframe(cb_df.head(5))
-
-    st.subheader("Field Details")
+    st.header("Capacity Building Report")
 
     if not cb_df.empty:
 
-        for col in ["CB_info", "participants_location", "Cb_info1"]:
+        cb_data = pd.DataFrame()
 
-            st.write("Group:", col)
+        cb_data["NGO"] = cb_df["CB_info"].apply(
+            lambda x: x.get("ngo", "") if isinstance(x, dict) else ""
+        )
 
-            st.write(cb_df.iloc[0][col])
+        cb_data["Training type"] = cb_df["CB_info"].apply(
+            lambda x: x.get("Trainining_type", "") if isinstance(x, dict) else ""
+        )
+
+        cb_data["Event name"] = cb_df["CB_info"].apply(
+            lambda x: x.get("Event_name", "") if isinstance(x, dict) else ""
+        )
+
+        cb_data["Block"] = cb_df["participants_location"].apply(
+            lambda x: x.get("block", "") if isinstance(x, dict) else ""
+        )
+
+        cb_data["GP"] = cb_df["participants_location"].apply(
+            lambda x: x.get("gp", "") if isinstance(x, dict) else ""
+        )
+
+        cb_data["Village"] = cb_df["participants_location"].apply(
+            lambda x: x.get("village", "") if isinstance(x, dict) else ""
+        )
+
+        cb_data["Male"] = cb_df["Cb_info1"].apply(
+            lambda x: x.get("male", 0) if isinstance(x, dict) else 0
+        )
+
+        cb_data["Female"] = cb_df["Cb_info1"].apply(
+            lambda x: x.get("female", 0) if isinstance(x, dict) else 0
+        )
+
+        cb_data["Total participants"] = cb_df["Cb_info1"].apply(
+            lambda x: x.get("total_members", 0) if isinstance(x, dict) else 0
+        )
+
+        st.subheader("Flattened Capacity Building Data")
+
+        st.write("Total records:", len(cb_data))
+
+        st.dataframe(cb_data, use_container_width=True)
