@@ -1831,21 +1831,6 @@ elif report == "Water Sharing":
     st.header("Water Sharing Report")
     st.info("Water Sharing report will be developed.")
 
-elif report == "Institutions":
-
-    st.header("Institutions Report")
-    st.info("Institutions report will be developed.")
-
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
-
-st.divider()
-
-st.caption(
-    "RWI | MIS & Monitoring Reporting System"
-)
-
 elif report == "Capacity Building":
     
     st.header("Farmers Aware of Natural Farming")
@@ -1977,3 +1962,18 @@ elif report == "Capacity Building":
             use_container_width=True,
             hide_index=True
         )
+
+elif report == "Institutions":
+
+    st.header("Institutions Report")
+    st.info("Institutions report will be developed.")
+
+# --------------------------------------------------
+# FOOTER
+# --------------------------------------------------
+
+st.divider()
+
+st.caption(
+    "RWI | MIS & Monitoring Reporting System"
+)
