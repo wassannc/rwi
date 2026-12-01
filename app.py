@@ -1831,18 +1831,10 @@ elif report == "Water Sharing":
     st.header("Water Sharing Report")
     st.info("Water Sharing report will be developed.")
 
-
-elif report == "Capacity Building":
-
-    st.header("Capacity Building Report")
-    st.info("Capacity Building report will be developed.")
-
-
 elif report == "Institutions":
 
     st.header("Institutions Report")
     st.info("Institutions report will be developed.")
-
 
 # --------------------------------------------------
 # FOOTER
