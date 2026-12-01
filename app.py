@@ -1854,14 +1854,15 @@ st.caption(
     "RWI | MIS & Monitoring Reporting System"
 )
 
-if report == "Capacity Building":
+elif report == "Capacity Building":
 
-    st.header("Capacity Building Report")
+    st.header("Farmers Aware of Natural Farming")
 
     if not cb_df.empty:
 
         cb_data = pd.DataFrame()
 
+        # Extract NGO details
         cb_data["NGO"] = cb_df["CB_info"].apply(
             lambda x: x.get("ngo", "") if isinstance(x, dict) else ""
         )
@@ -1870,36 +1871,117 @@ if report == "Capacity Building":
             lambda x: x.get("Trainining_type", "") if isinstance(x, dict) else ""
         )
 
-        cb_data["Event name"] = cb_df["CB_info"].apply(
-            lambda x: x.get("Event_name", "") if isinstance(x, dict) else ""
+        # Extract fields for Natural Farming identification
+        for field in [
+            "Event_name",
+            "participated_group",
+            "theme_cadre",
+            "thematic_experts",
+            "cadre_ngos"
+        ]:
+            cb_data[field] = cb_df["CB_info"].apply(
+                lambda x: x.get(field, "") if isinstance(x, dict) else ""
+            )
+
+        # Extract village location
+        for field in ["Block", "GP", "Village"]:
+            cb_data[field] = cb_df["participants_location"].apply(
+                lambda x: x.get(field.lower(), "") if isinstance(x, dict) else ""
+            )
+
+        # Extract participants
+        for field in ["Male", "Female", "Total participants"]:
+            odk_field = {
+                "Male": "male",
+                "Female": "female",
+                "Total participants": "total_members"
+            }[field]
+
+            cb_data[field] = cb_df["Cb_info1"].apply(
+                lambda x: x.get(odk_field, 0) if isinstance(x, dict) else 0
+            )
+
+        # Convert participant values to numbers
+        for col in ["Male", "Female", "Total participants"]:
+            cb_data[col] = pd.to_numeric(
+                cb_data[col], errors="coerce"
+            ).fillna(0)
+
+        # Condition 1: Training type must be Training
+        training_filter = (
+            cb_data["Training type"]
+            .astype(str)
+            .str.contains("training", case=False, na=False)
         )
 
-        cb_data["Block"] = cb_df["participants_location"].apply(
-            lambda x: x.get("block", "") if isinstance(x, dict) else ""
+        # Condition 2: Natural Farming / NF in any relevant field
+        search_columns = [
+            "Event_name",
+            "participated_group",
+            "theme_cadre",
+            "thematic_experts",
+            "cadre_ngos"
+        ]
+
+        nf_filter = cb_data[search_columns].apply(
+            lambda col: col.astype(str).str.contains(
+                r"natural farming|\bNF\b",
+                case=False,
+                regex=True,
+                na=False
+            )
+        ).any(axis=1)
+
+        # Apply both conditions
+        nf_data = cb_data[
+            training_filter & nf_filter
+        ].copy()
+
+        # Remove records without village identification
+        nf_data = nf_data[
+            nf_data["NGO"].astype(str).str.strip().ne("")
+            & nf_data["Block"].astype(str).str.strip().ne("")
+            & nf_data["GP"].astype(str).str.strip().ne("")
+            & nf_data["Village"].astype(str).str.strip().ne("")
+        ].copy()
+
+        # Retain highest participant submission per village
+        nf_data = nf_data.sort_values(
+            "Total participants",
+            ascending=False
         )
 
-        cb_data["GP"] = cb_df["participants_location"].apply(
-            lambda x: x.get("gp", "") if isinstance(x, dict) else ""
+        unique_villages = nf_data.drop_duplicates(
+            subset=["NGO", "Block", "GP", "Village"],
+            keep="first"
         )
 
-        cb_data["Village"] = cb_df["participants_location"].apply(
-            lambda x: x.get("village", "") if isinstance(x, dict) else ""
+        # NGO-wise summary
+        nf_summary = (
+            unique_villages
+            .groupby("NGO", as_index=False)
+            .agg(
+                **{
+                    "Villages covered": ("Village", "count"),
+                    "Farmers aware of NF": (
+                        "Total participants", "sum"
+                    )
+                }
+            )
+            .sort_values(
+                "Farmers aware of NF",
+                ascending=False
+            )
         )
 
-        cb_data["Male"] = cb_df["Cb_info1"].apply(
-            lambda x: x.get("male", 0) if isinstance(x, dict) else 0
+        # Display
+        st.metric(
+            "Total Farmers Aware of Natural Farming",
+            f"{nf_summary['Farmers aware of NF'].sum():,.0f}"
         )
 
-        cb_data["Female"] = cb_df["Cb_info1"].apply(
-            lambda x: x.get("female", 0) if isinstance(x, dict) else 0
+        st.dataframe(
+            nf_summary,
+            use_container_width=True,
+            hide_index=True
         )
-
-        cb_data["Total participants"] = cb_df["Cb_info1"].apply(
-            lambda x: x.get("total_members", 0) if isinstance(x, dict) else 0
-        )
-
-        st.subheader("Flattened Capacity Building Data")
-
-        st.write("Total records:", len(cb_data))
-
-        st.dataframe(cb_data, use_container_width=True)
