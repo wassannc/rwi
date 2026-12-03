@@ -113,14 +113,9 @@ def load_fallow_progress():
 
     return fallow_df
     
+
 @st.cache_data(ttl=300)
 def load_cb_progress():
-st.write(
-    cb_df[[
-        "ngo", "block", "gp", "village",
-        "from_date", "total_members"
-    ]].head(10)
-)
 
     odk_url = st.secrets["ODK_URL"].rstrip("/")
     username = st.secrets["USERNAME"]
@@ -145,54 +140,34 @@ st.write(
 
     cb_df = pd.DataFrame(response.json().get("value", []))
 
-    # Expand nested group fields
-    cb_df["village"] = cb_df["participants_location"].apply(
-        lambda x: x.get("village", "") if isinstance(x, dict) else ""
-    )
+    if cb_df.empty:
+        return cb_df
 
-    cb_df["block"] = cb_df["participants_location"].apply(
-        lambda x: x.get("block", "") if isinstance(x, dict) else ""
-    )
-
-    cb_df["gp"] = cb_df["participants_location"].apply(
-        lambda x: x.get("gp", "") if isinstance(x, dict) else ""
-    )
-
-    cb_df["total_members"] = cb_df["Cb_info1"].apply(
-        lambda x: x.get("total_members", 0) if isinstance(x, dict) else 0
-    )
-
-    cb_df["male"] = cb_df["Cb_info1"].apply(
-        lambda x: x.get("male", 0) if isinstance(x, dict) else 0
-    )
-
-    cb_df["female"] = cb_df["Cb_info1"].apply(
-        lambda x: x.get("female", 0) if isinstance(x, dict) else 0
-    )
-
-    cb_df["total_members"] = pd.to_numeric(
-        cb_df["total_members"], errors="coerce"
-    ).fillna(0)
-
-    cb_df["male"] = pd.to_numeric(
-        cb_df["male"], errors="coerce"
-    ).fillna(0)
-
-    cb_df["female"] = pd.to_numeric(
-        cb_df["female"], errors="coerce"
-    ).fillna(0)
-
-    # Extract NGO name
+    # Extract NGO
     cb_df["ngo"] = cb_df["CB_info"].apply(
         lambda x: x.get("ngo", "") if isinstance(x, dict) else ""
     )
 
-    # Extract training date
-    cb_df["from_date"] = cb_df["Cb_info1"].apply(
-        lambda x: x.get("from_date", "") if isinstance(x, dict) else ""
-    )
+    # Extract location
+    for field in ["block", "gp", "village"]:
+        cb_df[field] = cb_df["participants_location"].apply(
+            lambda x: x.get(field, "") if isinstance(x, dict) else ""
+        )
+
+    # Extract participant details
+    for field in ["total_members", "male", "female", "from_date"]:
+        cb_df[field] = cb_df["Cb_info1"].apply(
+            lambda x: x.get(field, "") if isinstance(x, dict) else ""
+        )
+
+    # Convert participant counts to numbers
+    for field in ["total_members", "male", "female"]:
+        cb_df[field] = pd.to_numeric(
+            cb_df[field], errors="coerce"
+        ).fillna(0)
 
     return cb_df.fillna("")
+
 # --------------------------------------------------
 # SIDEBAR REPORT NAVIGATION
 # --------------------------------------------------
