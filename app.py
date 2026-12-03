@@ -115,12 +115,12 @@ def load_fallow_progress():
     
 @st.cache_data(ttl=300)
 def load_cb_progress():
-    st.write(
-        cb_df[[
-            "ngo", "block", "gp", "village",
-            "from_date", "total_members"
-        ]].head(10)
-    )
+st.write(
+    cb_df[[
+        "ngo", "block", "gp", "village",
+        "from_date", "total_members"
+    ]].head(10)
+)
 
     odk_url = st.secrets["ODK_URL"].rstrip("/")
     username = st.secrets["USERNAME"]
