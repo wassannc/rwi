@@ -1505,6 +1505,177 @@ if report == "Natural Farming (NF)":
         st.error("Unable to process NF target data.")
         st.exception(e)
 
+if report == "Capacity Building":
+    
+# ==========================================
+# CAPACITY BUILDING - CB REPORT
+# ==========================================
+
+st.header("Capacity Building Report")
+
+cb_progress = filter_df.copy()
+
+if cb_progress.empty:
+
+    st.warning("No Capacity Building progress records found.")
+
+else:
+
+    # Check required ODK columns
+    required_columns = [
+        "ngo",
+        "block",
+        "gp",
+        "participants_location-village",
+        "total_members"
+    ]
+
+    missing_columns = [
+        col for col in required_columns
+        if col not in cb_progress.columns
+    ]
+
+    if missing_columns:
+
+        st.error(f"Missing ODK columns: {missing_columns}")
+
+    else:
+
+        # Clean data
+        for col in required_columns:
+            cb_progress[col] = (
+                cb_progress[col].astype(str).str.strip()
+            )
+
+        cb_progress["total_members"] = pd.to_numeric(
+            cb_progress["total_members"],
+            errors="coerce"
+        ).fillna(0)
+
+        # Remove invalid village names
+        cb_progress = cb_progress[
+            cb_progress["participants_location-village"].ne("")
+            & cb_progress["participants_location-village"].str.lower().ne("nan")
+        ]
+
+        # Unique village-wise maximum participants
+        cb_unique_villages = (
+            cb_progress
+            .groupby(
+                [
+                    "ngo",
+                    "block",
+                    "gp",
+                    "participants_location-village"
+                ],
+                as_index=False
+            )
+            .agg(
+                Participants=("total_members", "max")
+            )
+        )
+
+        # NGO-wise progress
+        cb_progress_summary = (
+            cb_unique_villages
+            .groupby("ngo", as_index=False)
+            .agg(
+                **{
+                    "Villages covered": (
+                        "participants_location-village",
+                        "nunique"
+                    ),
+                    "Participants covered": (
+                        "Participants",
+                        "sum"
+                    )
+                }
+            )
+            .rename(columns={"ngo": "NGO"})
+        )
+
+        # ==========================================
+        # CB TARGET FROM GOOGLE SHEET
+        # ==========================================
+
+        cb_targets = targets_df[
+            (
+                targets_df["Activity"]
+                .astype(str).str.strip().str.upper() == "CB"
+            )
+            &
+            (
+                targets_df["Unit"]
+                .astype(str).str.strip().str.lower() == "farmers"
+            )
+        ].copy()
+
+        # Selected financial year
+        target_column = (
+            "Total Target" if selected_year == "All"
+            else selected_year
+        )
+
+        if target_column not in cb_targets.columns:
+
+            st.error(f"Target column {target_column} not found.")
+
+        else:
+
+            cb_targets[target_column] = pd.to_numeric(
+                cb_targets[target_column],
+                errors="coerce"
+            ).fillna(0)
+
+            # Apply NGO filter to targets
+            if selected_ngo != "All":
+                cb_targets = cb_targets[
+                    cb_targets["NGO"].astype(str).str.strip().str.upper()
+                    == selected_ngo.strip().upper()
+                ]
+
+            cb_target_summary = (
+                cb_targets
+                .groupby("NGO", as_index=False)[target_column]
+                .sum()
+                .rename(
+                    columns={target_column: "Target participants"}
+                )
+            )
+
+            # Combine target and progress
+            cb_summary = (
+                cb_target_summary
+                .merge(
+                    cb_progress_summary,
+                    on="NGO",
+                    how="left"
+                )
+            )
+
+            cb_summary[
+                ["Villages covered", "Participants covered"]
+            ] = cb_summary[
+                ["Villages covered", "Participants covered"]
+            ].fillna(0)
+
+            # Achievement percentage
+            cb_summary["Achievement %"] = (
+                cb_summary["Participants covered"]
+                / cb_summary["Target participants"].replace(0, pd.NA)
+                * 100
+            )
+
+            # Display report
+            st.subheader("NGO-wise Capacity Building Progress")
+
+            st.dataframe(
+                cb_summary,
+                use_container_width=True,
+                hide_index=True
+            )
+
+
 # --------------------------------------------------
 # FALLOW LANDS REPORT
 # --------------------------------------------------
