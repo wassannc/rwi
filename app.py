@@ -139,7 +139,45 @@ def load_cb_progress():
 
     cb_df = pd.DataFrame(response.json().get("value", []))
 
+    # Expand nested group fields
+    cb_df["village"] = cb_df["participants_location"].apply(
+        lambda x: x.get("village", "") if isinstance(x, dict) else ""
+    )
+
+    cb_df["block"] = cb_df["participants_location"].apply(
+        lambda x: x.get("block", "") if isinstance(x, dict) else ""
+    )
+
+    cb_df["gp"] = cb_df["participants_location"].apply(
+        lambda x: x.get("gp", "") if isinstance(x, dict) else ""
+    )
+
+    cb_df["total_members"] = cb_df["Cb_info1"].apply(
+        lambda x: x.get("total_members", 0) if isinstance(x, dict) else 0
+    )
+
+    cb_df["male"] = cb_df["Cb_info1"].apply(
+        lambda x: x.get("male", 0) if isinstance(x, dict) else 0
+    )
+
+    cb_df["female"] = cb_df["Cb_info1"].apply(
+        lambda x: x.get("female", 0) if isinstance(x, dict) else 0
+    )
+
+    cb_df["total_members"] = pd.to_numeric(
+        cb_df["total_members"], errors="coerce"
+    ).fillna(0)
+
+    cb_df["male"] = pd.to_numeric(
+        cb_df["male"], errors="coerce"
+    ).fillna(0)
+
+    cb_df["female"] = pd.to_numeric(
+        cb_df["female"], errors="coerce"
+    ).fillna(0)
+
     return cb_df.fillna("")
+
 # --------------------------------------------------
 # SIDEBAR REPORT NAVIGATION
 # --------------------------------------------------
