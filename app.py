@@ -1551,13 +1551,11 @@ if report == "Natural Farming (NF)":
 
 if report == "Capacity Building":
     st.header("Capacity Building Report")
-
+    cb_progress = cb_df.copy()
     if cb_progress.empty:
         st.warning("No Capacity Building progress records found.")
 
     else:
-        # Prepare CB progress data
-        cb_progress = cb_df.copy()
         # Check required ODK columns
         required_columns = [
             "ngo",
