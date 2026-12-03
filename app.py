@@ -777,6 +777,22 @@ if report == "Natural Farming (NF)":
         filter_df.groupby("ngo").size().reset_index(name="Records")
     )
 
+    st.subheader("NF Debug Check")
+
+    st.write("Selected NGO:", selected_ngo)
+    
+    st.write("NGO names in filter_df:")
+    
+    st.write(
+        filter_df["ngo"].value_counts(dropna=False)
+    )
+    
+    st.write("NGO names in target sheet:")
+    
+    st.write(
+        targets_df[["NGO", "Activity", "Unit"]].drop_duplicates()
+    )
+
     awareness_df = filter_df.copy()
 
     if not awareness_df.empty:
