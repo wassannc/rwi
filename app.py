@@ -178,9 +178,9 @@ def load_cb_progress():
 
     return cb_df.fillna("")
 
-st.write(
-    cb_df[["block", "gp", "village", "total_members", "male", "female"]].head(10)
-)
+    st.write(
+        cb_df[["block", "gp", "village", "total_members", "male", "female"]].head(10)
+    )
 
 # --------------------------------------------------
 # SIDEBAR REPORT NAVIGATION
