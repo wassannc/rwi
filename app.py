@@ -1561,8 +1561,8 @@ if report == "Capacity Building":
             "ngo",
             "block",
             "gp",
-            "participants_location-village",
-            "Cb-info1-total_members"
+            "village",
+            "total_members"
         ]
     
         missing_columns = [
@@ -1582,15 +1582,15 @@ if report == "Capacity Building":
                     cb_progress[col].astype(str).str.strip()
                 )
     
-            cb_progress["Cb-info1-total_members"] = pd.to_numeric(
-                cb_progress["Cb-info1-total_members"],
+            cb_progress["total_members"] = pd.to_numeric(
+                cb_progress["total_members"],
                 errors="coerce"
             ).fillna(0)
     
             # Remove invalid village names
             cb_progress = cb_progress[
-                cb_progress["participants_location-village"].ne("")
-                & cb_progress["participants_location-village"].str.lower().ne("nan")
+                cb_progress["village"].ne("")
+                & cb_progress["village"].str.lower().ne("nan")
             ]
     
             # Unique village-wise maximum participants
@@ -1601,12 +1601,12 @@ if report == "Capacity Building":
                         "ngo",
                         "block",
                         "gp",
-                        "participants_location-village"
+                        "village"
                     ],
                     as_index=False
                 )
                 .agg(
-                    Participants=("Cb-info1-total_members", "max")
+                    Participants=("total_members", "max")
                 )
             )
     
@@ -1617,7 +1617,7 @@ if report == "Capacity Building":
                 .agg(
                     **{
                         "Villages covered": (
-                            "participants_location-village",
+                            "village",
                             "nunique"
                         ),
                         "Participants covered": (
