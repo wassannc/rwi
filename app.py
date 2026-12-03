@@ -115,6 +115,12 @@ def load_fallow_progress():
     
 @st.cache_data(ttl=300)
 def load_cb_progress():
+    st.write(
+        cb_df[[
+            "ngo", "block", "gp", "village",
+            "from_date", "total_members"
+        ]].head(10)
+    )
 
     odk_url = st.secrets["ODK_URL"].rstrip("/")
     username = st.secrets["USERNAME"]
@@ -175,6 +181,16 @@ def load_cb_progress():
     cb_df["female"] = pd.to_numeric(
         cb_df["female"], errors="coerce"
     ).fillna(0)
+
+    # Extract NGO name
+    cb_df["ngo"] = cb_df["CB_info"].apply(
+        lambda x: x.get("ngo", "") if isinstance(x, dict) else ""
+    )
+
+    # Extract training date
+    cb_df["from_date"] = cb_df["Cb_info1"].apply(
+        lambda x: x.get("from_date", "") if isinstance(x, dict) else ""
+    )
 
     return cb_df.fillna("")
 
