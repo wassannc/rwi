@@ -185,6 +185,11 @@ try:
     progress_df = load_nf_progress()
     fallow_df = load_fallow_progress()
     cb_df = load_cb_progress()
+    st.write("Participants location sample:")
+    st.write(cb_df["participants_location"].head(3).tolist())
+    
+    st.write("CB info sample:")
+    st.write(cb_df["Cb_info1"].head(3).tolist())
     st.write("CB ODK columns:")
     st.write(cb_df.columns.tolist())
 
