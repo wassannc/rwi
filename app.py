@@ -764,6 +764,18 @@ if report == "Natural Farming (NF)":
     # --------------------------------------------------
     # NF AWARENESS & NGO WISE NF ADOPTION
     # --------------------------------------------------
+    # DEBUG - Check NGO-wise NF progress data
+    st.write("Selected NGO:", selected_ngo)
+    
+    st.write(
+        "Available NGOs in filtered NF data:",
+        sorted(filter_df["ngo"].dropna().astype(str).str.strip().unique())
+    )
+    
+    st.write(
+        "NF records by NGO:",
+        filter_df.groupby("ngo").size().reset_index(name="Records")
+    )
 
     awareness_df = filter_df.copy()
 
