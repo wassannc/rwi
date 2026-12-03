@@ -185,6 +185,8 @@ try:
     progress_df = load_nf_progress()
     fallow_df = load_fallow_progress()
     cb_df = load_cb_progress()
+    st.write("CB ODK columns:")
+    st.write(cb_df.columns.tolist())
 
 except Exception as e:
     progress_df = pd.DataFrame()
