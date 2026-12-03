@@ -1528,7 +1528,7 @@ if report == "Capacity Building":
             "block",
             "gp",
             "participants_location-village",
-            "total_members"
+            "Cb-info1-total_members"
         ]
     
         missing_columns = [
@@ -1548,8 +1548,8 @@ if report == "Capacity Building":
                     cb_progress[col].astype(str).str.strip()
                 )
     
-            cb_progress["total_members"] = pd.to_numeric(
-                cb_progress["total_members"],
+            cb_progress["Cb-info1-total_members"] = pd.to_numeric(
+                cb_progress["Cb-info1-total_members"],
                 errors="coerce"
             ).fillna(0)
     
@@ -1572,7 +1572,7 @@ if report == "Capacity Building":
                     as_index=False
                 )
                 .agg(
-                    Participants=("total_members", "max")
+                    Participants=("Cb-info1-total_members", "max")
                 )
             )
     
