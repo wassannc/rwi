@@ -213,6 +213,13 @@ try:
     progress_df = load_nf_progress()
     fallow_df = load_fallow_progress()
     cb_df = load_cb_progress()
+    st.write("CB records:", len(cb_df))
+    st.write(
+        cb_df[[
+            "ngo", "block", "gp", "village",
+            "from_date", "total_members"
+        ]].head(10)
+    )
     st.write("CB_info sample:")
     st.write(cb_df["CB_info"].head(3).tolist())
     st.write(cb_df["participants_location"].head(3).tolist())
