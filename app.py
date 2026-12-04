@@ -155,13 +155,13 @@ def load_cb_progress():
         )
 
     # Extract participant details
-    for field in ["total_members", "male", "female", "from_date"]:
+    for field in ["CB2-total_members", "male", "female", "from_date"]:
         cb_df[field] = cb_df["CB1"].apply(
             lambda x: x.get(field, "") if isinstance(x, dict) else ""
         )
 
     # Convert participant counts to numbers
-    for field in ["total_members", "male", "female"]:
+    for field in ["CB2-total_members", "male", "female"]:
         cb_df[field] = pd.to_numeric(
             cb_df[field], errors="coerce"
         ).fillna(0)
@@ -1505,7 +1505,7 @@ if report == "Capacity Building":
             "block",
             "gp",
             "village",
-            "total_members"
+            "CB2-total_members"
         ]
     
         missing_columns = [
@@ -1525,8 +1525,8 @@ if report == "Capacity Building":
                     cb_progress[col].astype(str).str.strip()
                 )
     
-            cb_progress["total_members"] = pd.to_numeric(
-                cb_progress["total_members"],
+            cb_progress["CB2-total_members"] = pd.to_numeric(
+                cb_progress["CB2-total_members"],
                 errors="coerce"
             ).fillna(0)
     
@@ -1549,7 +1549,7 @@ if report == "Capacity Building":
                     as_index=False
                 )
                 .agg(
-                    Participants=("total_members", "max")
+                    Participants=("CB2-total_members", "max")
                 )
             )
     
