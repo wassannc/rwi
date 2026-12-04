@@ -156,7 +156,7 @@ def load_cb_progress():
 
     # Extract participant details
     for field in ["total_members", "male", "female", "from_date"]:
-        cb_df[field] = cb_df["CB11"].apply(
+        cb_df[field] = cb_df["CB1"].apply(
             lambda x: x.get(field, "") if isinstance(x, dict) else ""
         )
 
