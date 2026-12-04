@@ -63,11 +63,6 @@ def load_institutions_targets():
 
     client = gspread.authorize(creds)
 
-    spreadsheet = client.open_by_key(
-        "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
-    )
-
-    worksheet = spreadsheet.worksheet("NF-target")
     data = worksheet.get_all_records()
 
     return pd.DataFrame(data)
