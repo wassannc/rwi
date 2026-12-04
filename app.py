@@ -144,7 +144,7 @@ def load_cb_progress():
         return cb_df
 
     # Extract NGO
-    cb_df["ngo"] = cb_df["CB_info"].apply(
+    cb_df["ngo"] = cb_df["CB1"].apply(
         lambda x: x.get("ngo", "") if isinstance(x, dict) else ""
     )
 
@@ -156,7 +156,7 @@ def load_cb_progress():
 
     # Extract participant details
     for field in ["total_members", "male", "female", "from_date"]:
-        cb_df[field] = cb_df["Cb_info1"].apply(
+        cb_df[field] = cb_df["CB11"].apply(
             lambda x: x.get(field, "") if isinstance(x, dict) else ""
         )
 
