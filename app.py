@@ -51,6 +51,7 @@ def load_nf_targets():
 
 @st.cache_data(ttl=300)
 def load_institutions_targets():
+
     scope = [
         "https://www.googleapis.com/auth/spreadsheets",
         "https://www.googleapis.com/auth/drive"
@@ -63,6 +64,12 @@ def load_institutions_targets():
 
     client = gspread.authorize(creds)
 
+    spreadsheet = client.open_by_key(
+        "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
+    )
+
+    worksheet = spreadsheet.worksheet("NF-target")
+
     data = worksheet.get_all_records()
 
     return pd.DataFrame(data)
@@ -70,6 +77,7 @@ def load_institutions_targets():
 
 @st.cache_data(ttl=300)
 def load_institutions_progress():
+
     scope = [
         "https://www.googleapis.com/auth/spreadsheets",
         "https://www.googleapis.com/auth/drive"
@@ -87,10 +95,10 @@ def load_institutions_progress():
     )
 
     worksheet = spreadsheet.worksheet("Institutions-progress")
+
     data = worksheet.get_all_records()
 
     return pd.DataFrame(data)
-
 # --------------------------------------------------
 # ODK CENTRAL - NF ENTITY DATA
 # LOAD ALL ENTITY PROPERTIES
