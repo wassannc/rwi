@@ -2080,90 +2080,67 @@ if report == "Institutions":
 
     st.header("Institutions - Target vs Achievement")
 
-    # Financial year selection
-    inst_years = [
-        "All",
-        "2024-25",
-        "2025-26",
-        "2026-27",
-        "2027-28"
-    ]
-
-    inst_year = st.selectbox(
-        "Financial Year",
-        inst_years,
-        key="institutions_financial_year"
-    )
-
-    # Activity names
-    inst_activities = [
-        "Community_Institutions",
-        "CRPs_water",
-        "CRPs_nf"
-    ]
-
-    inst_activity = st.selectbox(
-        "Activity",
-        ["All"] + inst_activities,
-        key="institutions_activity"
-    )
-
-    # Work on copies
     inst_target = institutions_target_df.copy()
     inst_progress = institutions_progress_df.copy()
 
-    # Normalize matching fields
-    for df in [inst_target, inst_progress]:
+    # ------------------------------------------
+    # CHECK REQUIRED COLUMNS
+    # ------------------------------------------
 
-        for col in ["NGO", "Activity", "Unit"]:
-            df[col] = (
-                df[col].astype(str).str.strip()
-            )
-
-        df["NGO_key"] = df["NGO"].str.upper()
-        df["Activity_key"] = df["Activity"].str.lower()
-        df["Unit_key"] = df["Unit"].str.lower()
-
-    # Determine columns based on financial year
-    if inst_year == "All":
-        target_col = "Total Target"
-        progress_col = "Total achieved"
-    else:
-        target_col = inst_year
-        progress_col = inst_year
-
-    # Validate columns
-    required_target = [
-        "NGO", "Activity", "Unit", target_col
-    ]
-
-    required_progress = [
-        "NGO", "Activity", "Unit", progress_col
-    ]
+    required_columns = ["NGO", "Activity", "Unit"]
 
     missing_target = [
-        c for c in required_target
-        if c not in inst_target.columns
+        col for col in required_columns
+        if col not in inst_target.columns
     ]
 
     missing_progress = [
-        c for c in required_progress
-        if c not in inst_progress.columns
+        col for col in required_columns
+        if col not in inst_progress.columns
     ]
+
+    target_col = (
+        "Total Target" if selected_year == "All"
+        else selected_year
+    )
+
+    progress_col = (
+        "Total achieved" if selected_year == "All"
+        else selected_year
+    )
+
+    if target_col not in inst_target.columns:
+        missing_target.append(target_col)
+
+    if progress_col not in inst_progress.columns:
+        missing_progress.append(progress_col)
 
     if missing_target or missing_progress:
 
-        st.error(
-            f"Missing target columns: {missing_target}"
-        )
-
-        st.error(
-            f"Missing progress columns: {missing_progress}"
-        )
+        st.error(f"Missing target columns: {missing_target}")
+        st.error(f"Missing progress columns: {missing_progress}")
 
     else:
 
-        # Convert values to numeric
+        # ------------------------------------------
+        # CLEAN AND PREPARE DATA
+        # ------------------------------------------
+
+        for df in [inst_target, inst_progress]:
+
+            for col in ["NGO", "Activity", "Unit"]:
+
+                df[col] = (
+                    df[col]
+                    .fillna("")
+                    .astype(str)
+                    .str.strip()
+                )
+
+            df["NGO_key"] = df["NGO"].str.upper()
+            df["Activity_key"] = df["Activity"].str.lower()
+            df["Unit_key"] = df["Unit"].str.lower()
+
         inst_target[target_col] = pd.to_numeric(
             inst_target[target_col],
             errors="coerce"
@@ -2174,18 +2151,26 @@ if report == "Institutions":
             errors="coerce"
         ).fillna(0)
 
-        # Apply activity filter
-        if inst_activity != "All":
+        # ------------------------------------------
+        # APPLY EXISTING COMMON NGO FILTER
+        # ------------------------------------------
+
+        if selected_ngo != "All":
+
+            ngo_key = selected_ngo.strip().upper()
 
             inst_target = inst_target[
-                inst_target["Activity"] == inst_activity
+                inst_target["NGO_key"] == ngo_key
             ]
 
             inst_progress = inst_progress[
-                inst_progress["Activity"] == inst_activity
+                inst_progress["NGO_key"] == ngo_key
             ]
 
-        # Aggregate target
+        # ------------------------------------------
+        # TARGET SUMMARY
+        # ------------------------------------------
+
         inst_target_summary = (
             inst_target
             .groupby(
@@ -2193,13 +2178,17 @@ if report == "Institutions":
                 as_index=False
             )
             .agg(
-                Target=(target_col, "sum"),
                 NGO=("NGO", "first"),
-                Activity=("Activity", "first")
+                Activity=("Activity", "first"),
+                Unit=("Unit", "first"),
+                Target=(target_col, "sum")
             )
         )
 
-        # Aggregate achievement
+        # ------------------------------------------
+        # PROGRESS SUMMARY
+        # ------------------------------------------
+
         inst_progress_summary = (
             inst_progress
             .groupby(
@@ -2207,19 +2196,24 @@ if report == "Institutions":
                 as_index=False
             )
             .agg(
+                Progress_NGO=("NGO", "first"),
                 Covered=(progress_col, "sum")
             )
         )
 
-        # Merge target and progress
+        # ------------------------------------------
+        # COMBINE TARGET AND PROGRESS
+        # ------------------------------------------
+
         inst_summary = inst_target_summary.merge(
             inst_progress_summary,
             on=["NGO_key", "Activity_key", "Unit_key"],
             how="outer"
         )
 
-        inst_summary["NGO"] = inst_summary["NGO"].fillna(
-            inst_summary["NGO_key"]
+        inst_summary["NGO"] = (
+            inst_summary["NGO"]
+            .fillna(inst_summary["Progress_NGO"])
         )
 
         inst_summary["Target"] = (
@@ -2230,230 +2224,164 @@ if report == "Institutions":
             inst_summary["Covered"].fillna(0)
         )
 
-        # Achievement percentage
         inst_summary["Achievement %"] = (
             inst_summary["Covered"]
             .div(inst_summary["Target"].replace(0, pd.NA))
             .mul(100)
         ).fillna(0).round(1)
 
-        # NGO filter
-        inst_ngos = ["All"] + sorted(
-            inst_summary["NGO"].dropna().unique().tolist()
-        )
+        inst_summary = inst_summary.sort_values(
+            ["NGO", "Activity"]
+        ).reset_index(drop=True)
 
-        inst_selected_ngo = st.selectbox(
-            "NGO",
-            inst_ngos,
-            key="institutions_ngo"
-        )
+        if inst_summary.empty:
 
-        if inst_selected_ngo != "All":
-
-            inst_summary = inst_summary[
-                inst_summary["NGO_key"]
-                == inst_selected_ngo.upper()
-            ]
-
-        # ==========================================
-        # NGO-WISE OVERALL SUMMARY
-        # ==========================================
-
-        st.subheader("NGO-wise Target vs Covered")
-
-        ngo_summary = (
-            inst_summary
-            .groupby("NGO", as_index=False)
-            .agg(
-                **{
-                    "Total Target": ("Target", "sum"),
-                    "Total Covered": ("Covered", "sum")
-                }
+            st.warning(
+                "No Institutions records found for the selected NGO."
             )
-        )
 
-        ngo_summary["Achievement %"] = (
-            ngo_summary["Total Covered"]
-            .div(
-                ngo_summary["Total Target"].replace(0, pd.NA)
+        else:
+
+            # ------------------------------------------
+            # NGO AND ACTIVITY WISE TARGET VS COVERED
+            # ------------------------------------------
+
+            st.subheader(
+                f"NGO-wise Institutions Progress – {selected_year}"
             )
-            .mul(100)
-        ).fillna(0).round(1)
 
-        st.dataframe(
-            ngo_summary,
-            use_container_width=True,
-            hide_index=True
-        )
+            display_table = inst_summary[
+                [
+                    "NGO",
+                    "Activity",
+                    "Unit",
+                    "Target",
+                    "Covered",
+                    "Achievement %"
+                ]
+            ].copy()
 
-        # ==========================================
-        # SUMMARY METRICS
-        # ==========================================
+            display_table["Activity"] = (
+                display_table["Activity"].str.replace("_", " ")
+            )
 
-        total_target = ngo_summary["Total Target"].sum()
-        total_covered = ngo_summary["Total Covered"].sum()
+            st.dataframe(
+                display_table,
+                use_container_width=True,
+                hide_index=True
+            )
 
-        overall_achievement = (
-            total_covered / total_target * 100
-            if total_target > 0 else 0
-        )
+            # ------------------------------------------
+            # ACTIVITY-WISE SUMMARY
+            # ------------------------------------------
 
-        col1, col2, col3 = st.columns(3)
+            st.subheader("Activity-wise Target vs Achievement")
 
-        col1.metric(
-            "Total Target",
-            f"{total_target:,.0f}"
-        )
+            activity_summary = (
+                inst_summary
+                .groupby(
+                    ["Activity", "Unit"],
+                    as_index=False
+                )
+                .agg(
+                    Target=("Target", "sum"),
+                    Covered=("Covered", "sum")
+                )
+            )
 
-        col2.metric(
-            "Total Covered",
-            f"{total_covered:,.0f}"
-        )
+            activity_summary["Achievement %"] = (
+                activity_summary["Covered"]
+                .div(
+                    activity_summary["Target"].replace(0, pd.NA)
+                )
+                .mul(100)
+            ).fillna(0).round(1)
 
-        col3.metric(
-            "Achievement",
-            f"{overall_achievement:.1f}%"
-        )
+            activity_summary["Activity"] = (
+                activity_summary["Activity"].str.replace("_", " ")
+            )
 
-        # ==========================================
-        # NGO-WISE TARGET VS COVERED GRAPH
-        # ==========================================
+            st.dataframe(
+                activity_summary,
+                use_container_width=True,
+                hide_index=True
+            )
 
-        st.subheader("NGO-wise Target vs Covered")
+            # ------------------------------------------
+            # NGO-WISE TARGET VS COVERED GRAPH
+            # ------------------------------------------
 
-        if not ngo_summary.empty:
+            st.subheader("NGO-wise Target vs Covered")
 
-            chart_data = ngo_summary.melt(
-                id_vars=["NGO"],
-                value_vars=["Total Target", "Total Covered"],
-                var_name="Category",
+            ngo_chart_data = inst_summary.melt(
+                id_vars=["NGO", "Activity", "Unit"],
+                value_vars=["Target", "Covered"],
+                var_name="Status",
                 value_name="Numbers"
             )
 
-            chart = (
-                alt.Chart(chart_data)
+            ngo_chart = (
+                alt.Chart(ngo_chart_data)
                 .mark_bar()
                 .encode(
-                    x=alt.X(
-                        "NGO:N",
-                        title="NGO",
-                        sort=None
-                    ),
-                    y=alt.Y(
-                        "Numbers:Q",
-                        title="Numbers"
-                    ),
-                    color=alt.Color(
-                        "Category:N",
-                        title="Category"
-                    ),
-                    xOffset="Category:N",
+                    x=alt.X("NGO:N", title="NGO"),
+                    y=alt.Y("Numbers:Q", title="Numbers"),
+                    color=alt.Color("Status:N", title=""),
+                    xOffset="Status:N",
+                    column=alt.Column("Activity:N", title="Activity"),
                     tooltip=[
                         "NGO",
-                        "Category",
+                        "Activity",
+                        "Unit",
+                        "Status",
                         "Numbers"
                     ]
                 )
-                .properties(height=350)
+                .properties(height=300)
             )
 
             st.altair_chart(
-                chart,
+                ngo_chart,
                 use_container_width=True
             )
 
-        # ==========================================
-        # ACTIVITY-WISE NGO REPORT
-        # ==========================================
+            # ------------------------------------------
+            # ACTIVITY-WISE TARGET VS COVERED GRAPH
+            # ------------------------------------------
 
-        st.subheader("Activity-wise Target vs Achievement")
+            st.subheader("Activity-wise Target vs Covered")
 
-        for activity in inst_activities:
-
-            activity_data = inst_summary[
-                inst_summary["Activity"] == activity
-            ].copy()
-
-            if not activity_data.empty:
-
-                st.markdown(f"**{activity.replace('_', ' ')}**")
-
-                activity_table = activity_data[
-                    [
-                        "NGO",
-                        "Target",
-                        "Covered",
-                        "Achievement %"
-                    ]
-                ].sort_values("NGO")
-
-                st.dataframe(
-                    activity_table,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-        # ==========================================
-        # ACTIVITY-WISE COMPARISON GRAPH
-        # ==========================================
-
-        st.subheader("Activity-wise Achievement")
-
-        activity_summary = (
-            inst_summary
-            .groupby("Activity", as_index=False)
-            .agg(
-                Target=("Target", "sum"),
-                Covered=("Covered", "sum")
-            )
-        )
-
-        if not activity_summary.empty:
-
-            activity_chart_data = activity_summary.melt(
-                id_vars=["Activity"],
+            activity_chart_data = inst_summary.melt(
+                id_vars=["Activity", "Unit"],
                 value_vars=["Target", "Covered"],
-                var_name="Category",
+                var_name="Status",
                 value_name="Numbers"
+            )
+
+            activity_chart_data["Activity"] = (
+                activity_chart_data["Activity"].str.replace("_", " ")
             )
 
             activity_chart = (
                 alt.Chart(activity_chart_data)
                 .mark_bar()
                 .encode(
-                    x=alt.X(
-                        "Activity:N",
-                        title="Activity",
-                        axis=alt.Axis(labelAngle=-20)
-                    ),
-                    y=alt.Y(
-                        "Numbers:Q",
-                        title="Numbers"
-                    ),
-                    color=alt.Color(
-                        "Category:N",
-                        title="Category"
-                    ),
-                    xOffset="Category:N",
+                    x=alt.X("Activity:N", title="Activity"),
+                    y=alt.Y("Numbers:Q", title="Numbers"),
+                    color=alt.Color("Status:N", title=""),
+                    xOffset="Status:N",
+                    column=alt.Column("Unit:N", title="Unit"),
                     tooltip=[
                         "Activity",
-                        "Category",
+                        "Unit",
+                        "Status",
                         "Numbers"
                     ]
                 )
-                .properties(height=350)
+                .properties(height=300)
             )
 
             st.altair_chart(
                 activity_chart,
                 use_container_width=True
             )
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
-
-st.divider()
-
-st.caption(
-    "RWI | MIS & Monitoring Reporting System"
-)
