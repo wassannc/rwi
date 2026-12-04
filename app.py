@@ -154,14 +154,32 @@ def load_cb_progress():
             lambda x: x.get(field, "") if isinstance(x, dict) else ""
         )
 
-    # Extract participant details
-    for field in ["CB2-total_members", "male", "female", "from_date"]:
-        cb_df[field] = cb_df["CB2"].apply(
-            lambda x: x.get(field, "") if isinstance(x, dict) else ""
+    # Extract participant details from the CB2 group.
+    # ODK Central may return a group as a nested object, while some
+    # exports expose the same field as a flattened column.
+    def get_cb2_value(row, field):
+        cb2_group = row.get("CB2", {})
+        if isinstance(cb2_group, dict) and field in cb2_group:
+            return cb2_group.get(field, "")
+
+        # Support flattened OData/export column names as well.
+        for column_name in (
+            f"CB2-{field}",
+            f"CB2/{field}",
+            f"CB2_{field}",
+        ):
+            if column_name in row.index:
+                return row.get(column_name, "")
+
+        return ""
+
+    for field in ["total_members", "male", "female", "from_date"]:
+        cb_df[field] = cb_df.apply(
+            lambda row: get_cb2_value(row, field), axis=1
         )
 
     # Convert participant counts to numbers
-    for field in ["CB2-total_members", "male", "female"]:
+    for field in ["total_members", "male", "female"]:
         cb_df[field] = pd.to_numeric(
             cb_df[field], errors="coerce"
         ).fillna(0)
@@ -1505,7 +1523,7 @@ if report == "Capacity Building":
             "block",
             "gp",
             "village",
-            "CB2-total_members"
+            "total_members"
         ]
     
         missing_columns = [
@@ -1525,8 +1543,8 @@ if report == "Capacity Building":
                     cb_progress[col].astype(str).str.strip()
                 )
     
-            cb_progress["CB2-total_members"] = pd.to_numeric(
-                cb_progress["CB2-total_members"],
+            cb_progress["total_members"] = pd.to_numeric(
+                cb_progress["total_members"],
                 errors="coerce"
             ).fillna(0)
     
@@ -1549,7 +1567,7 @@ if report == "Capacity Building":
                     as_index=False
                 )
                 .agg(
-                    Participants=("CB2-total_members", "max")
+                    Participants=("total_members", "max")
                 )
             )
     
