@@ -48,6 +48,53 @@ def load_nf_targets():
     df = pd.DataFrame(data)
 
     return df
+
+@st.cache_data(ttl=300)
+def load_institutions_targets():
+    scope = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive"
+    ]
+
+    creds = Credentials.from_service_account_info(
+        st.secrets["gcp_service_account"],
+        scopes=scope
+    )
+
+    client = gspread.authorize(creds)
+
+    spreadsheet = client.open_by_key(
+        "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
+    )
+
+    worksheet = spreadsheet.worksheet("NF-target")
+    data = worksheet.get_all_records()
+
+    return pd.DataFrame(data)
+
+
+@st.cache_data(ttl=300)
+def load_institutions_progress():
+    scope = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive"
+    ]
+
+    creds = Credentials.from_service_account_info(
+        st.secrets["gcp_service_account"],
+        scopes=scope
+    )
+
+    client = gspread.authorize(creds)
+
+    spreadsheet = client.open_by_key(
+        "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
+    )
+
+    worksheet = spreadsheet.worksheet("Institutions-progress")
+    data = worksheet.get_all_records()
+
+    return pd.DataFrame(data)
 # ==========================================
 # INSTITUTIONS - LOAD GOOGLE SHEET DATA
 # ==========================================
@@ -223,17 +270,17 @@ report = st.sidebar.selectbox(
 try:
     targets_df = load_nf_targets()
 
+    institutions_target_df = load_institutions_targets()
+    institutions_progress_df = load_institutions_progress()
+
     ngo_list = sorted(
-        targets_df["NGO"]
-        .dropna()
-        .astype(str)
-        .str.strip()
-        .unique()
-        .tolist()
+        targets_df["NGO"].dropna().astype(str).str.strip().unique().tolist()
     )
 
 except Exception as e:
     targets_df = pd.DataFrame()
+    institutions_target_df = pd.DataFrame()
+    institutions_progress_df = pd.DataFrame()
     ngo_list = []
 
     st.error("Unable to load target data.")
@@ -252,6 +299,15 @@ except Exception as e:
 
     st.error("Unable to load ODK data.")
     st.exception(e)
+
+st.write("Institutions target rows:", len(institutions_target_df))
+st.write("Institutions progress rows:", len(institutions_progress_df))
+
+st.write("Institutions target preview:")
+st.dataframe(institutions_target_df.head())
+
+st.write("Institutions progress preview:")
+st.dataframe(institutions_progress_df.head())
 # --------------------------------------------------
 # COMMON REPORT FILTERS
 # --------------------------------------------------
