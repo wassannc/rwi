@@ -90,17 +90,6 @@ def load_institutions_progress():
     data = worksheet.get_all_records()
 
     return pd.DataFrame(data)
-# ==========================================
-# INSTITUTIONS - LOAD GOOGLE SHEET DATA
-# ==========================================
-
-institutions_target_df = pd.DataFrame(
-    spreadsheet.worksheet("NF-target").get_all_records()
-)
-
-institutions_progress_df = pd.DataFrame(
-    spreadsheet.worksheet("Institutions-progress").get_all_records()
-)
 
 # --------------------------------------------------
 # ODK CENTRAL - NF ENTITY DATA
