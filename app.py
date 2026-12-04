@@ -213,14 +213,6 @@ try:
     fallow_df = load_fallow_progress()
     cb_df = load_cb_progress()
 
-    st.write("CB records:", len(cb_df))
-
-    st.write(
-        cb_df[[
-            "ngo", "block", "gp", "village",
-            "from_date", "total_members"
-        ]].head(10)
-    )
 
 except Exception as e:
     progress_df = pd.DataFrame()
@@ -773,7 +765,7 @@ if report == "Natural Farming (NF)":
                             "Total farmers": (
                                 valid_farmers["farmer_id"].nunique()
                             ),
-                            "NF extent-acres": (
+                            "NF extent-ha": (
                                 gp_unique_plots["area_ha"].sum()
                             )
                         }
@@ -798,35 +790,6 @@ if report == "Natural Farming (NF)":
     # --------------------------------------------------
     # NF AWARENESS & NGO WISE NF ADOPTION
     # --------------------------------------------------
-    # DEBUG - Check NGO-wise NF progress data
-    st.write("Selected NGO:", selected_ngo)
-    
-    st.write(
-        "Available NGOs in filtered NF data:",
-        sorted(filter_df["ngo"].dropna().astype(str).str.strip().unique())
-    )
-    
-    st.write(
-        "NF records by NGO:",
-        filter_df.groupby("ngo").size().reset_index(name="Records")
-    )
-
-    st.subheader("NF Debug Check")
-
-    st.write("Selected NGO:", selected_ngo)
-    
-    st.write("NGO names in filter_df:")
-    
-    st.write(
-        filter_df["ngo"].value_counts(dropna=False)
-    )
-    
-    st.write("NGO names in target sheet:")
-    
-    st.write(
-        targets_df[["NGO", "Activity", "Unit"]].drop_duplicates()
-    )
-
     awareness_df = filter_df.copy()
 
     if not awareness_df.empty:
@@ -1414,7 +1377,7 @@ if report == "Natural Farming (NF)":
                 # Area target vs progress
                 with area_progress_col:
 
-                    st.markdown("**NF Area – Target vs Progress (Acres)**")
+                    st.markdown("**NF Area – Target vs Progress (Hectares)**")
 
                     area_progress_table = comparison_summary[
                         [
@@ -1429,7 +1392,7 @@ if report == "Natural Farming (NF)":
                         "Target hectares"
                     ].sum()
 
-                    total_nf_area = unique_compare_plots["area"].sum()
+                    total_nf_area = unique_compare_plots["area_ha"].sum()
 
                     total_area_percentage = (
                         total_nf_area / total_target_area * 100
@@ -1442,7 +1405,7 @@ if report == "Natural Farming (NF)":
                             area_progress_table,
                             pd.DataFrame([{
                                 "NGO": "Total",
-                                "Target Acres": total_target_area,
+                                "Target hectares": total_target_area,
                                 "Total NF area": total_nf_area,
                                 "% NF area": total_area_percentage
                             }])
@@ -1473,7 +1436,7 @@ if report == "Natural Farming (NF)":
                 ].sum()
 
                 st.metric(
-                    "Total NF Target (Acres)",
+                    "Total NF Target (Hectares)",
                     f"{total_target:,.2f}"
                 )
 
@@ -1513,26 +1476,6 @@ if report == "Natural Farming (NF)":
                     hide_index=True
                 )
             
-        st.subheader("NF Progress from ODK Central")
-        
-        nf_progress_filtered = filter_df.copy()
-        
-        st.success(
-            f"Connected to farmers-rwi: "
-            f"{len(progress_df):,} Entity records"
-        )
-        
-        st.write("Entity property names:")
-        
-        st.code(
-            ", ".join(progress_df.columns.tolist())
-        )
-        
-        st.dataframe(
-            progress_df.head(20),
-            use_container_width=True,
-            hide_index=True
-        )
 
     except Exception as e:
 
@@ -2042,15 +1985,15 @@ elif report == "Fallow Lands":
             id_vars="NGO",
             value_vars=["Target area-ha", "Area covered-ha"],
             var_name="Status",
-            value_name="Acres"
+            value_name="Area (Ha)"
         )
 
         fallow_chart = alt.Chart(chart_df).mark_bar().encode(
-            x=alt.X("Acres:Q", title="Area (Ha)"),
+            x=alt.X("Area (Ha):Q", title="Area (Ha)"),
             y=alt.Y("NGO:N", sort="-x", title="NGO"),
             color=alt.Color("Status:N", title=""),
             xOffset="Status:N",
-            tooltip=["NGO", "Status", alt.Tooltip("Acres:Q", format=",.2f")]
+            tooltip=["NGO", "Status", alt.Tooltip("Area (Ha):Q", format=",.2f")]
         ).properties(
             height=350
         )
