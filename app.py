@@ -291,15 +291,6 @@ except Exception as e:
 
     st.error("Unable to load ODK data.")
     st.exception(e)
-
-st.write("Institutions target rows:", len(institutions_target_df))
-st.write("Institutions progress rows:", len(institutions_progress_df))
-
-st.write("Institutions target preview:")
-st.dataframe(institutions_target_df.head())
-
-st.write("Institutions progress preview:")
-st.dataframe(institutions_progress_df.head())
 # --------------------------------------------------
 # COMMON REPORT FILTERS
 # --------------------------------------------------
