@@ -1488,28 +1488,6 @@ if report == "Natural Farming (NF)":
                         use_container_width=True,
                         hide_index=True
                     )
-
-
-                st.subheader(
-                    f"NGO-wise NF Target – {selected_year}"
-                )
-
-                st.dataframe(
-                    target_summary,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-                # Total target
-                total_target = target_summary[
-                    "Target hectares"
-                ].sum()
-
-                st.metric(
-                    "Total NF Target (Hectares)",
-                    f"{total_target:,.2f}"
-                )
-
                 # --------------------------------------
                 # EXCEL DOWNLOAD
                 # --------------------------------------
