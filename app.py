@@ -1841,11 +1841,36 @@ elif report == "Water Sharing":
         )
     )
 
+    # Standardize merge column data types
+    ws_merge_cols = ["ngo", "block", "gp", "village"]
+
+    for col in ws_merge_cols:
+
+        ws_village_farmers[col] = (
+            ws_village_farmers[col]
+            .fillna("")
+            .astype(object)
+        )
+
+        ws_village_plots[col] = (
+            ws_village_plots[col]
+            .fillna("")
+            .astype(object)
+        )
+
+    # Merge farmer and plot summaries
     ws_village_summary = ws_village_farmers.merge(
         ws_village_plots,
-        on=["ngo", "block", "gp", "village"],
+        on=ws_merge_cols,
         how="outer"
-    ).fillna(0)
+    )
+
+    # Fill missing numeric values only
+    ws_village_summary[
+        ["Farmers", "Plots", "Area_ha"]
+    ] = ws_village_summary[
+        ["Farmers", "Plots", "Area_ha"]
+    ].fillna(0)
 
     ws_village_summary["Area_ha"] = (
         ws_village_summary["Area_ha"].round(2)
