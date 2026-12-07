@@ -409,15 +409,14 @@ try:
 
     ws_baseline_df = baseline_df.copy()
 
-    # Clean farmer ID
-    ws_baseline_df["farmer_id"] = (
-        ws_baseline_df["farmer_id"]
+    ws_baseline_df["plot uniq"] = (
+        ws_baseline_df["plot uniq"]
         .fillna("")
         .astype(str)
         .str.strip()
+        .str.lower()
     )
 
-    # Clean farmer category
     ws_baseline_df["farmer category"] = (
         ws_baseline_df["farmer category"]
         .fillna("")
@@ -426,30 +425,37 @@ try:
         .str.lower()
     )
 
-    # Identify small and marginal farmers
+    # Identify eligible Small and Marginal farmer plots
     ws_eligible_farmers = ws_baseline_df[
         ws_baseline_df["farmer category"].isin(
             ["small", "marginal"]
         )
-        & (ws_baseline_df["farmer_id"] != "")
-        & (ws_baseline_df["farmer_id"].str.lower() != "nan")
+        & (ws_baseline_df["plot uniq"] != "")
+        & (ws_baseline_df["plot uniq"] != "nan")
     ].copy()
 
     # --------------------------------------------------
     # LINK WATER SHARING PROGRESS WITH BASELINE
     # --------------------------------------------------
 
-    # Unique eligible farmer IDs
-    ws_eligible_ids = (
-        ws_eligible_farmers["farmer_id"]
+    ws_progress_df["label"] = (
+        ws_progress_df["label"]
+        .fillna("")
+        .astype(str)
+        .str.strip()
+        .str.lower()
+    )
+
+    ws_eligible_plot_ids = (
+        ws_eligible_farmers["plot uniq"]
         .drop_duplicates()
     )
 
-    # Retain only small and marginal farmers
     ws_eligible_progress = ws_progress_df[
-        ws_progress_df["farmer_id"].isin(ws_eligible_ids)
+        ws_progress_df["label"].isin(
+            ws_eligible_plot_ids
+        )
     ].copy()
-
 
 except Exception as e:
     progress_df = pd.DataFrame()
