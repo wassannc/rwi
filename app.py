@@ -1977,8 +1977,7 @@ elif report == "Water Sharing":
     st.header("Water Sharing Report")
 
     st.subheader(
-        "Indicator 1: Small and Marginal farmers "
-        "who have secured crops on their land"
+        "Outcome 1:Number of small and marginal farmers have secured crops on their land in ha"
     )
 
     ws_col1, ws_col2, ws_col3 = st.columns(3)
@@ -2091,7 +2090,7 @@ elif report == "Water Sharing":
     # --------------------------------------------------
 
     st.subheader(
-        "Indicator 2: Rainfed farmers and secured crop area"
+        "Outcome 1.1:Number of farmers depend on rainfall are able to withstand dry spells and have secured Kharif crop on their land in ha"
     )
 
     ws_rf_col1, ws_rf_col2, ws_rf_col3 = st.columns(3)
@@ -2121,7 +2120,7 @@ elif report == "Water Sharing":
     # --------------------------------------------------
 
     st.subheader(
-        "Outcome 1.2: Borewell Irrigation Coverage"
+        "Outcome 1.2:Number of farmers who have intermittent irrigation through their borewells, have stabilized irrigation and have Kharif and Rabi crops on their land in ha"
     )
 
     ws_o12_col1, ws_o12_col2 = st.columns(2)
