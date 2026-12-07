@@ -457,6 +457,38 @@ try:
         )
     ].copy()
 
+    # --------------------------------------------------
+    # WATER SHARING - INDICATOR 2 - RAINFED
+    # --------------------------------------------------
+
+    ws_baseline_df["cropping_system"] = (
+        ws_baseline_df["cropping_system"]
+        .fillna("")
+        .astype(str)
+        .str.strip()
+        .str.lower()
+    )
+
+    # Identify Rainfed plots from Baseline
+    ws_rainfed_baseline = ws_baseline_df[
+        (ws_baseline_df["cropping_system"] == "rainfed")
+        & (ws_baseline_df["plot uniq"] != "")
+        & (ws_baseline_df["plot uniq"] != "nan")
+    ].copy()
+
+    # Unique Rainfed plot IDs
+    ws_rainfed_plot_ids = (
+        ws_rainfed_baseline["plot uniq"]
+        .drop_duplicates()
+    )
+
+    # Match Rainfed plots with ODK progress
+    ws_rainfed_progress = ws_progress_df[
+        ws_progress_df["label"].isin(
+            ws_rainfed_plot_ids
+        )
+    ].copy()
+
 except Exception as e:
     progress_df = pd.DataFrame()
     fallow_df = pd.DataFrame()
