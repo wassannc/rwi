@@ -850,6 +850,76 @@ ws_rainfed_total_area_ha = (
 )
 
 # --------------------------------------------------
+# WATER SHARING - OUTCOME 1.2
+# --------------------------------------------------
+
+# Consider only MBW and SB progress
+ws_outcome12_df = ws_progress_df[
+    ws_progress_df["source"].isin(
+        ["farmer-mbw", "farmer_sowings-sb"]
+    )
+].copy()
+
+# NGO filter
+if selected_ngo != "All":
+    ws_outcome12_df = ws_outcome12_df[
+        ws_outcome12_df["ngo"].str.upper()
+        == selected_ngo.strip().upper()
+    ]
+
+# Block filter
+if selected_block != "All":
+    ws_outcome12_df = ws_outcome12_df[
+        ws_outcome12_df["block"] == selected_block
+    ]
+
+# GP filter
+if selected_gp != "All":
+    ws_outcome12_df = ws_outcome12_df[
+        ws_outcome12_df["gp"] == selected_gp
+    ]
+
+# Village filter
+if selected_village != "All":
+    ws_outcome12_df = ws_outcome12_df[
+        ws_outcome12_df["village"] == selected_village
+    ]
+
+# Financial year filter
+if selected_year != "All":
+    ws_outcome12_df = ws_outcome12_df[
+        ws_outcome12_df["year"] == selected_year
+    ]
+
+# Count unique farmers
+ws_outcome12_total_farmers = (
+    ws_outcome12_df.loc[
+        (ws_outcome12_df["farmer_id"] != "")
+        & (
+            ws_outcome12_df["farmer_id"]
+            .str.lower() != "nan"
+        ),
+        "farmer_id"
+    ].nunique()
+)
+
+# Remove repeated plot extent
+ws_outcome12_unique_plots = (
+    ws_outcome12_df
+    .groupby("label", as_index=False)
+    .agg(area=("area", "max"))
+)
+
+# Convert acres into hectares
+ws_outcome12_unique_plots["area_ha"] = (
+    ws_outcome12_unique_plots["area"] * 0.404686
+)
+
+# Total coverage in hectares
+ws_outcome12_total_area_ha = (
+    ws_outcome12_unique_plots["area_ha"].sum()
+)
+# --------------------------------------------------
 # NATURAL FARMING REPORT
 # --------------------------------------------------
 
@@ -2042,6 +2112,30 @@ elif report == "Water Sharing":
         st.metric(
             "Secured Area (ha)",
             f"{ws_rainfed_total_area_ha:,.2f}"
+        )
+
+    st.divider()
+    
+    # --------------------------------------------------
+    # WATER SHARING - OUTCOME 1.2
+    # --------------------------------------------------
+
+    st.subheader(
+        "Outcome 1.2: Borewell Irrigation Coverage"
+    )
+
+    ws_o12_col1, ws_o12_col2 = st.columns(2)
+
+    with ws_o12_col1:
+        st.metric(
+            "Farmers Covered",
+            f"{ws_outcome12_total_farmers:,}"
+        )
+
+    with ws_o12_col2:
+        st.metric(
+            "Area Covered (ha)",
+            f"{ws_outcome12_total_area_ha:,.2f}"
         )
 
     st.divider()
