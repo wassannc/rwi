@@ -49,6 +49,37 @@ def load_nf_targets():
 
     return df
 
+# --------------------------------------------------
+# BASELINE DATA
+# --------------------------------------------------
+
+@st.cache_data(ttl=300)
+def load_baseline_data():
+
+    scope = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive"
+    ]
+
+    creds = Credentials.from_service_account_info(
+        st.secrets["gcp_service_account"],
+        scopes=scope
+    )
+
+    client = gspread.authorize(creds)
+
+    spreadsheet = client.open_by_key(
+        "1LKSlMcyoiPCCD0vHc-PjvTL7IOoZaoJYsXSjRLg3o-0"
+    )
+
+    worksheet = spreadsheet.worksheet("Baseline")
+
+    data = worksheet.get_all_records()
+
+    df = pd.DataFrame(data)
+
+    return df
+
 @st.cache_data(ttl=300)
 def load_institutions_targets():
 
@@ -164,6 +195,51 @@ def load_fallow_progress():
     ).fillna("")
 
     return fallow_df
+
+@st.cache_data(ttl=300)
+def load_water_sharing_progress():
+
+    odk_url = st.secrets["ODK_URL"].rstrip("/")
+    username = st.secrets["USERNAME"]
+    password = st.secrets["PASSWORD"]
+    project_id = st.secrets["PROJECT_ID"]
+
+    entity_lists = [
+        "farmer-sw",
+        "farmer-mbw",
+        "farmer_sowings-sb"
+    ]
+
+    water_sharing_data = []
+
+    for entity_list in entity_lists:
+
+        url = (
+            f"{odk_url}/projects/{project_id}"
+            f"/datasets/{entity_list}/entities.csv"
+        )
+
+        response = requests.get(
+            url,
+            auth=(username, password),
+            timeout=120
+        )
+
+        response.raise_for_status()
+
+        df = pd.read_csv(
+            StringIO(response.text),
+            dtype=str
+        ).fillna("")
+
+        df["source"] = entity_list
+
+        water_sharing_data.append(df)
+
+    return pd.concat(
+        water_sharing_data,
+        ignore_index=True
+    )
     
 
 @st.cache_data(ttl=300)
@@ -281,7 +357,98 @@ except Exception as e:
 try:
     progress_df = load_nf_progress()
     fallow_df = load_fallow_progress()
+    water_sharing_df = load_water_sharing_progress()
+    baseline_df = load_baseline_data()
     cb_df = load_cb_progress()
+    
+    # --------------------------------------------------
+    # STANDARDIZE WATER SHARING DATA
+    # --------------------------------------------------
+    
+    ws_progress_df = water_sharing_df.copy()
+    
+    # Clean common text columns
+    ws_text_columns = [
+        "ngo",
+        "block",
+        "gp",
+        "village",
+        "farmer_name",
+        "farmer_id",
+        "label",
+        "year",
+        "season"
+    ]
+    
+    for col in ws_text_columns:
+    
+        if col in ws_progress_df.columns:
+    
+            ws_progress_df[col] = (
+                ws_progress_df[col]
+                .fillna("")
+                .astype(str)
+                .str.strip()
+            )
+    
+    # Convert area to numeric
+    ws_progress_df["area"] = pd.to_numeric(
+        ws_progress_df["area"],
+        errors="coerce"
+    ).fillna(0)
+    
+    # Remove records without valid plot labels
+    ws_progress_df = ws_progress_df[
+        (ws_progress_df["label"] != "")
+        & (ws_progress_df["label"].str.lower() != "nan")
+    ].copy()
+    
+    # --------------------------------------------------
+    # STANDARDIZE BASELINE DATA
+    # --------------------------------------------------
+
+    ws_baseline_df = baseline_df.copy()
+
+    # Clean farmer ID
+    ws_baseline_df["farmer_id"] = (
+        ws_baseline_df["farmer_id"]
+        .fillna("")
+        .astype(str)
+        .str.strip()
+    )
+
+    # Clean farmer category
+    ws_baseline_df["farmer category"] = (
+        ws_baseline_df["farmer category"]
+        .fillna("")
+        .astype(str)
+        .str.strip()
+        .str.lower()
+    )
+
+    # Identify small and marginal farmers
+    ws_eligible_farmers = ws_baseline_df[
+        ws_baseline_df["farmer category"].isin(
+            ["small", "marginal"]
+        )
+        & (ws_baseline_df["farmer_id"] != "")
+        & (ws_baseline_df["farmer_id"].str.lower() != "nan")
+    ].copy()
+
+    # --------------------------------------------------
+    # LINK WATER SHARING PROGRESS WITH BASELINE
+    # --------------------------------------------------
+
+    # Unique eligible farmer IDs
+    ws_eligible_ids = (
+        ws_eligible_farmers["farmer_id"]
+        .drop_duplicates()
+    )
+
+    # Retain only small and marginal farmers
+    ws_eligible_progress = ws_progress_df[
+        ws_progress_df["farmer_id"].isin(ws_eligible_ids)
+    ].copy()
 
 
 except Exception as e:
@@ -480,6 +647,86 @@ if selected_village != "All":
         fallow_filter_df["village"].astype(str).str.strip()
         == selected_village
     ]
+
+# --------------------------------------------------
+# WATER SHARING COMMON FILTERS
+# --------------------------------------------------
+
+ws_filter_df = ws_eligible_progress.copy()
+
+# NGO filter
+if selected_ngo != "All":
+    ws_filter_df = ws_filter_df[
+        ws_filter_df["ngo"].str.upper()
+        == selected_ngo.strip().upper()
+    ]
+
+# Block filter
+if selected_block != "All":
+    ws_filter_df = ws_filter_df[
+        ws_filter_df["block"] == selected_block
+    ]
+
+# GP filter
+if selected_gp != "All":
+    ws_filter_df = ws_filter_df[
+        ws_filter_df["gp"] == selected_gp
+    ]
+
+# Village filter
+if selected_village != "All":
+    ws_filter_df = ws_filter_df[
+        ws_filter_df["village"] == selected_village
+    ]
+
+# Financial year filter
+if selected_year != "All":
+    ws_filter_df = ws_filter_df[
+        ws_filter_df["year"] == selected_year
+    ]
+
+# --------------------------------------------------
+# WATER SHARING - UNIQUE FARMERS AND PLOTS
+# --------------------------------------------------
+
+# Valid farmer IDs
+ws_valid_farmers = ws_filter_df[
+    (ws_filter_df["farmer_id"] != "")
+    & (ws_filter_df["farmer_id"].str.lower() != "nan")
+].copy()
+
+# Unique farmers
+ws_unique_farmers = ws_valid_farmers.drop_duplicates(
+    subset=["farmer_id"]
+)
+
+# Unique plots across all three entity lists
+ws_unique_plots = (
+    ws_filter_df
+    .groupby("label", as_index=False)
+    .agg(
+        area=("area", "max"),
+        ngo=("ngo", "first"),
+        block=("block", "first"),
+        gp=("gp", "first"),
+        village=("village", "first"),
+        farmer_id=("farmer_id", "first")
+    )
+)
+
+# Total unique farmers
+ws_total_farmers = ws_unique_farmers["farmer_id"].nunique()
+
+# Total unique plots
+ws_total_plots = ws_unique_plots["label"].nunique()
+
+# Convert unique plot area from acres to hectares
+ws_unique_plots["area_ha"] = (
+    ws_unique_plots["area"] * 0.404686
+)
+
+# Total secured crop area in hectares
+ws_total_area_ha = ws_unique_plots["area_ha"].sum()
 
 # --------------------------------------------------
 # NATURAL FARMING REPORT
@@ -1530,11 +1777,97 @@ if report == "Natural Farming (NF)":
         st.error("Unable to process NF target data.")
         st.exception(e)
 
+# ==========================================
+# Water sharing- REPORT
+# ==========================================
 
-    
-# ==========================================
-# CAPACITY BUILDING - CB REPORT
-# ==========================================
+elif report == "Water Sharing":
+
+    st.header("Water Sharing Report")
+
+    st.subheader(
+        "Indicator 1: Small and Marginal farmers "
+        "who have secured crops on their land"
+    )
+
+    ws_col1, ws_col2, ws_col3 = st.columns(3)
+
+    with ws_col1:
+        st.metric(
+            "Small & Marginal Farmers",
+            f"{ws_total_farmers:,}"
+        )
+
+    with ws_col2:
+        st.metric(
+            "Unique Plots",
+            f"{ws_total_plots:,}"
+        )
+
+    with ws_col3:
+        st.metric(
+            "Secured Area (ha)",
+            f"{ws_total_area_ha:,.2f}"
+        )
+
+    st.divider()
+
+    # --------------------------------------------------
+    # VILLAGE-WISE WATER SHARING PROGRESS
+    # --------------------------------------------------
+
+    st.subheader("Village-wise Water Sharing Progress")
+
+    ws_village_farmers = (
+        ws_filter_df
+        .groupby(
+            ["ngo", "block", "gp", "village"],
+            as_index=False
+        )
+        .agg(
+            Farmers=("farmer_id", "nunique")
+        )
+    )
+
+    ws_village_plots = (
+        ws_unique_plots
+        .groupby(
+            ["ngo", "block", "gp", "village"],
+            as_index=False
+        )
+        .agg(
+            Plots=("label", "nunique"),
+            Area_ha=("area_ha", "sum")
+        )
+    )
+
+    ws_village_summary = ws_village_farmers.merge(
+        ws_village_plots,
+        on=["ngo", "block", "gp", "village"],
+        how="outer"
+    ).fillna(0)
+
+    ws_village_summary["Area_ha"] = (
+        ws_village_summary["Area_ha"].round(2)
+    )
+
+    ws_village_summary = ws_village_summary.rename(
+        columns={
+            "ngo": "NGO",
+            "block": "Block",
+            "gp": "GP",
+            "village": "Village",
+            "Farmers": "Small & Marginal Farmers",
+            "Plots": "Unique Plots",
+            "Area_ha": "Secured Area (ha)"
+        }
+    )
+
+    st.dataframe(
+        ws_village_summary,
+        use_container_width=True,
+        hide_index=True
+    )
 
 # ==========================================
 # CAPACITY BUILDING - CB REPORT
