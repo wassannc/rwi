@@ -325,7 +325,7 @@ report = st.sidebar.selectbox(
     [
         "Natural Farming (NF)",
         "Fallow Lands",
-        "Water Sharing",
+        "1.Water and Crop Security",
         "Capacity Building",
         "Institutions"
     ]
@@ -362,7 +362,7 @@ try:
     cb_df = load_cb_progress()
     
     # --------------------------------------------------
-    # STANDARDIZE WATER SHARING DATA
+    # STANDARDIZE 1.Water and Crop Security DATA
     # --------------------------------------------------
     
     ws_progress_df = water_sharing_df.copy()
@@ -435,7 +435,7 @@ try:
     ].copy()
 
     # --------------------------------------------------
-    # LINK WATER SHARING PROGRESS WITH BASELINE
+    # LINK 1.Water and Crop Security PROGRESS WITH BASELINE
     # --------------------------------------------------
 
     ws_progress_df["label"] = (
@@ -458,7 +458,7 @@ try:
     ].copy()
 
     # --------------------------------------------------
-    # WATER SHARING - INDICATOR 2 - RAINFED
+    # 1.Water and Crop Security - INDICATOR 2 - RAINFED
     # --------------------------------------------------
 
     ws_baseline_df["cropping_system"] = (
@@ -687,7 +687,7 @@ if selected_village != "All":
     ]
 
 # --------------------------------------------------
-# WATER SHARING COMMON FILTERS
+# 1.Water and Crop Security COMMON FILTERS
 # --------------------------------------------------
 
 ws_filter_df = ws_eligible_progress.copy()
@@ -724,7 +724,7 @@ if selected_year != "All":
     ]
 
 # --------------------------------------------------
-# WATER SHARING - INDICATOR 2 COMMON FILTERS
+# 1.Water and Crop Security - INDICATOR 2 COMMON FILTERS
 # --------------------------------------------------
 
 ws_rainfed_filter_df = ws_rainfed_progress.copy()
@@ -761,7 +761,7 @@ if selected_year != "All":
     ]
 
 # --------------------------------------------------
-# WATER SHARING - UNIQUE FARMERS AND PLOTS
+# 1.Water and Crop Security - UNIQUE FARMERS AND PLOTS
 # --------------------------------------------------
 
 # Valid farmer IDs
@@ -803,7 +803,7 @@ ws_unique_plots["area_ha"] = (
 # Total secured crop area in hectares
 ws_total_area_ha = ws_unique_plots["area_ha"].sum()
 # --------------------------------------------------
-# WATER SHARING - INDICATOR 2 ACHIEVEMENTS
+# 1.Water and Crop Security - INDICATOR 2 ACHIEVEMENTS
 # --------------------------------------------------
 
 # Valid Rainfed farmer IDs
@@ -850,7 +850,7 @@ ws_rainfed_total_area_ha = (
 )
 
 # --------------------------------------------------
-# WATER SHARING - OUTCOME 1.2
+# 1.Water and Crop Security - OUTCOME 1.2
 # --------------------------------------------------
 
 # Consider only MBW and SB progress
@@ -1969,12 +1969,12 @@ if report == "Natural Farming (NF)":
         st.exception(e)
 
 # ==========================================
-# Water sharing- REPORT
+# 1.Water and Crop Security- REPORT
 # ==========================================
 
-elif report == "Water Sharing":
+elif report == "1.Water and Crop Security":
 
-    st.header("Water Sharing Report")
+    st.header("1.Water and Crop Security Report")
 
     st.subheader(
         "Outcome 1:Number of small and marginal farmers have secured crops on their land in ha"
@@ -2003,10 +2003,10 @@ elif report == "Water Sharing":
     st.divider()
 
     # --------------------------------------------------
-    # VILLAGE-WISE WATER SHARING PROGRESS
+    # VILLAGE-WISE 1.Water and Crop Security PROGRESS
     # --------------------------------------------------
 
-    st.subheader("Village-wise Water Sharing Progress")
+    st.subheader("Village-wise 1.Water and Crop Security Progress")
 
     ws_village_farmers = (
         ws_filter_df
@@ -2086,7 +2086,7 @@ elif report == "Water Sharing":
     
     st.divider()
     # --------------------------------------------------
-    # WATER SHARING - INDICATOR 2
+    # 1.Water and Crop Security - INDICATOR 2
     # --------------------------------------------------
 
     st.subheader(
@@ -2116,7 +2116,7 @@ elif report == "Water Sharing":
     st.divider()
     
     # --------------------------------------------------
-    # WATER SHARING - OUTCOME 1.2
+    # 1.Water and Crop Security - OUTCOME 1.2
     # --------------------------------------------------
 
     st.subheader(
