@@ -724,6 +724,43 @@ if selected_year != "All":
     ]
 
 # --------------------------------------------------
+# WATER SHARING - INDICATOR 2 COMMON FILTERS
+# --------------------------------------------------
+
+ws_rainfed_filter_df = ws_rainfed_progress.copy()
+
+# NGO filter
+if selected_ngo != "All":
+    ws_rainfed_filter_df = ws_rainfed_filter_df[
+        ws_rainfed_filter_df["ngo"].str.upper()
+        == selected_ngo.strip().upper()
+    ]
+
+# Block filter
+if selected_block != "All":
+    ws_rainfed_filter_df = ws_rainfed_filter_df[
+        ws_rainfed_filter_df["block"] == selected_block
+    ]
+
+# GP filter
+if selected_gp != "All":
+    ws_rainfed_filter_df = ws_rainfed_filter_df[
+        ws_rainfed_filter_df["gp"] == selected_gp
+    ]
+
+# Village filter
+if selected_village != "All":
+    ws_rainfed_filter_df = ws_rainfed_filter_df[
+        ws_rainfed_filter_df["village"] == selected_village
+    ]
+
+# Financial year filter
+if selected_year != "All":
+    ws_rainfed_filter_df = ws_rainfed_filter_df[
+        ws_rainfed_filter_df["year"] == selected_year
+    ]
+
+# --------------------------------------------------
 # WATER SHARING - UNIQUE FARMERS AND PLOTS
 # --------------------------------------------------
 
@@ -765,6 +802,52 @@ ws_unique_plots["area_ha"] = (
 
 # Total secured crop area in hectares
 ws_total_area_ha = ws_unique_plots["area_ha"].sum()
+# --------------------------------------------------
+# WATER SHARING - INDICATOR 2 ACHIEVEMENTS
+# --------------------------------------------------
+
+# Valid Rainfed farmer IDs
+ws_rainfed_valid_farmers = ws_rainfed_filter_df[
+    (ws_rainfed_filter_df["farmer_id"] != "")
+    & (
+        ws_rainfed_filter_df["farmer_id"]
+        .str.lower() != "nan"
+    )
+].copy()
+
+# Total unique Rainfed farmers
+ws_rainfed_total_farmers = (
+    ws_rainfed_valid_farmers["farmer_id"].nunique()
+)
+
+# Unique Rainfed plots
+ws_rainfed_unique_plots = (
+    ws_rainfed_filter_df
+    .groupby("label", as_index=False)
+    .agg(
+        area=("area", "max"),
+        ngo=("ngo", "first"),
+        block=("block", "first"),
+        gp=("gp", "first"),
+        village=("village", "first"),
+        farmer_id=("farmer_id", "first")
+    )
+)
+
+# Total unique Rainfed plots
+ws_rainfed_total_plots = (
+    ws_rainfed_unique_plots["label"].nunique()
+)
+
+# Convert acres into hectares
+ws_rainfed_unique_plots["area_ha"] = (
+    ws_rainfed_unique_plots["area"] * 0.404686
+)
+
+# Total Rainfed secured area in hectares
+ws_rainfed_total_area_ha = (
+    ws_rainfed_unique_plots["area_ha"].sum()
+)
 
 # --------------------------------------------------
 # NATURAL FARMING REPORT
@@ -1931,6 +2014,37 @@ elif report == "Water Sharing":
         use_container_width=True,
         hide_index=True
     )
+    
+    st.divider()
+    # --------------------------------------------------
+    # WATER SHARING - INDICATOR 2
+    # --------------------------------------------------
+
+    st.subheader(
+        "Indicator 2: Rainfed farmers and secured crop area"
+    )
+
+    ws_rf_col1, ws_rf_col2, ws_rf_col3 = st.columns(3)
+
+    with ws_rf_col1:
+        st.metric(
+            "Unique Rainfed Farmers",
+            f"{ws_rainfed_total_farmers:,}"
+        )
+
+    with ws_rf_col2:
+        st.metric(
+            "Unique Rainfed Plots",
+            f"{ws_rainfed_total_plots:,}"
+        )
+
+    with ws_rf_col3:
+        st.metric(
+            "Secured Area (ha)",
+            f"{ws_rainfed_total_area_ha:,.2f}"
+        )
+
+    st.divider()
 
 # ==========================================
 # CAPACITY BUILDING - CB REPORT
