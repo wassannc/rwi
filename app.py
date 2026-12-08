@@ -319,6 +319,23 @@ def load_cb_progress():
 # --------------------------------------------------
 
 st.sidebar.title("RWI MIS Reports")
+st.markdown("""
+<style>
+section[data-testid="stSidebar"]
+button[kind="primary"] {
+    background-color: #E0F2FE !important;
+    color: #0369A1 !important;
+    border: 1px solid #7DD3FC !important;
+    font-weight: 600 !important;
+}
+
+section[data-testid="stSidebar"]
+button[kind="primary"]:hover {
+    background-color: #BAE6FD !important;
+    color: #0369A1 !important;
+}
+</style>
+""", unsafe_allow_html=True)
 
 st.sidebar.caption("Report Type")
 if "report_type" not in st.session_state:
