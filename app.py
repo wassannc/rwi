@@ -320,6 +320,36 @@ def load_cb_progress():
 
 st.sidebar.title("RWI MIS Reports")
 
+st.sidebar.caption("Report Type")
+if "report_type" not in st.session_state:
+    st.session_state.report_type = "Detailed Reports"
+
+with st.sidebar.container(border=True):
+
+    if st.button(
+        "Consolidated Reports",
+        icon=":material/bar_chart:",
+        use_container_width=True,
+        type="primary" if st.session_state.report_type
+        == "Consolidated Reports" else "secondary"
+    ):
+        st.session_state.report_type = "Consolidated Reports"
+        st.rerun()
+
+    if st.button(
+        "Detailed Reports",
+        icon=":material/table_chart:",
+        use_container_width=True,
+        type="primary" if st.session_state.report_type
+        == "Detailed Reports" else "secondary"
+    ):
+        st.session_state.report_type = "Detailed Reports"
+        st.rerun()
+
+report_type = st.session_state.report_type
+
+st.sidebar.divider()
+
 report = st.sidebar.selectbox(
     "Select Report",
     [
