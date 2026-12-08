@@ -348,16 +348,35 @@ report_type = st.session_state.report_type
 
 st.sidebar.divider()
 
-report = st.sidebar.selectbox(
-    "Select Report",
-    [
-        "Natural Farming (NF)",
-        "Fallow Lands",
-        "1.Water and Crop Security",
-        "Capacity Building",
-        "Institutions"
-    ]
-)
+# --------------------------------------------------
+# REPORT SELECTION BASED ON REPORT TYPE
+# --------------------------------------------------
+
+if report_type == "Consolidated Reports":
+
+    report = st.sidebar.selectbox(
+        "Select Report",
+        [
+            "1.Water and Crop Security",
+            "2.Natural Farming",
+            "3.Community Governance"
+        ],
+        key="consolidated_report"
+    )
+
+else:
+
+    report = st.sidebar.selectbox(
+        "Select Report",
+        [
+            "Natural Farming (NF)",
+            "Fallow Lands",
+            "1.Water and Crop Security",
+            "Capacity Building",
+            "Institutions"
+        ],
+        key="detailed_report"
+    )
 
 # --------------------------------------------------
 # LOAD TARGET AND NF ENTITY DATA
