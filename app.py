@@ -951,7 +951,7 @@ ws_outcome12_total_area_ha = (
 # NATURAL FARMING REPORT
 # --------------------------------------------------
 
-if report == "Natural Farming (NF)":
+if report_type == "Detailed Reports" and report == "Natural Farming (NF)":
 
     st.header("Natural Farming – NF Report")
 
@@ -2000,7 +2000,7 @@ if report == "Natural Farming (NF)":
 # 1.Water and Crop Security- REPORT
 # ==========================================
 
-elif report == "1.Water and Crop Security":
+elif report_type == "Detailed Reports" and report == "1.Water and Crop Security":
 
     st.header("1.Water and Crop Security Report")
 
@@ -2171,7 +2171,7 @@ elif report == "1.Water and Crop Security":
 # CAPACITY BUILDING - CB REPORT
 # ==========================================
 
-if report == "Capacity Building":
+if report_type == "Detailed Reports" and report == "Capacity Building":
     st.header("Capacity Building Report")
     cb_progress = cb_df.copy()
     if cb_progress.empty:
@@ -2337,7 +2337,7 @@ if report == "Capacity Building":
 # FALLOW LANDS REPORT
 # --------------------------------------------------
 
-elif report == "Fallow Lands":
+elif report_type == "Detailed Reports" and report == "Fallow Lands":
 
     st.header("Fallow Lands Report")
 
@@ -2685,7 +2685,7 @@ elif report == "Fallow Lands":
 # INSTITUTIONS - TARGET VS ACHIEVEMENT
 # ==========================================
 
-if report == "Institutions":
+if report_type == "Detailed Reports" and report == "Institutions":
 
     st.header("Institutions - Target vs Achievement")
 
