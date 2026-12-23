@@ -315,6 +315,114 @@ def load_cb_progress():
     return cb_df.fillna("")
 
 # --------------------------------------------------
+# CONSOLIDATED REPORT - COMMON DISPLAY FUNCTION
+# --------------------------------------------------
+
+def show_consolidated_outcome(outcome_title, outcome_data):
+
+    st.subheader(outcome_title)
+
+    summary_df = pd.DataFrame(outcome_data)
+
+    summary_df["Target"] = pd.to_numeric(
+        summary_df["Target"],
+        errors="coerce"
+    )
+
+    summary_df["Achievement"] = pd.to_numeric(
+        summary_df["Achievement"],
+        errors="coerce"
+    )
+
+    # Calculate achievement percentage
+    summary_df["Achievement %"] = (
+        summary_df["Achievement"]
+        / summary_df["Target"].where(
+            summary_df["Target"] > 0
+        ) * 100
+    ).round(2)
+
+    # Display consolidated table
+    st.dataframe(
+        summary_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # Prepare graph data
+    chart_df = summary_df[
+        summary_df["Achievement %"].notna()
+    ].copy()
+
+    if not chart_df.empty:
+
+        chart_df["Target %"] = 100
+
+        chart_df["Indicator"] = (
+            chart_df["Indicator"]
+            + " (" + chart_df["Unit"] + ")"
+        )
+
+        chart_data = chart_df.melt(
+            id_vars=["Indicator"],
+            value_vars=[
+                "Target %",
+                "Achievement %"
+            ],
+            var_name="Category",
+            value_name="Percentage"
+        )
+
+        chart = alt.Chart(chart_data).mark_bar(
+            cornerRadiusTopLeft=3,
+            cornerRadiusTopRight=3
+        ).encode(
+            x=alt.X(
+                "Indicator:N",
+                title=None,
+                sort=None,
+                axis=alt.Axis(labelAngle=0)
+            ),
+            xOffset="Category:N",
+            y=alt.Y(
+                "Percentage:Q",
+                title="Percentage (%)"
+            ),
+            color=alt.Color(
+                "Category:N",
+                scale=alt.Scale(
+                    domain=[
+                        "Target %",
+                        "Achievement %"
+                    ],
+                    range=[
+                        "#94A3B8",
+                        "#2563EB"
+                    ]
+                ),
+                title=None
+            ),
+            tooltip=[
+                "Indicator",
+                "Category",
+                alt.Tooltip(
+                    "Percentage:Q",
+                    format=".2f"
+                )
+            ]
+        ).properties(height=280)
+
+        st.altair_chart(
+            chart,
+            use_container_width=True
+        )
+
+    else:
+        st.info("Target or achievement data unavailable.")
+
+    st.divider()
+
+# --------------------------------------------------
 # SIDEBAR REPORT NAVIGATION
 # --------------------------------------------------
 st.sidebar.title("RWI MIS Reports")
