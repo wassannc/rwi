@@ -1332,9 +1332,169 @@ if report_type == "Consolidated Reports":
             ]
 
         ])
+        
     elif report == "2.Natural Farming":
 
         st.header("2. Natural Farming")
+
+        # ------------------------------------------
+        # TARGET RETRIEVAL
+        # ------------------------------------------
+
+        def ct(activity, unit):
+
+            if any(
+                value != "All"
+                for value in [
+                    selected_block,
+                    selected_gp,
+                    selected_village
+                ]
+            ):
+                return None
+
+            return get_consolidated_target(
+                load_nf_targets(),
+                activity,
+                unit,
+                selected_ngo,
+                selected_year
+            )
+
+        # ------------------------------------------
+        # NF CONSOLIDATED ACHIEVEMENTS
+        # ------------------------------------------
+
+        cnf = filter_df.copy()
+
+        nf_achievement_ha = None
+        nf_achievement_villages = None
+
+        if not cnf.empty:
+
+            # Apply financial year filter
+            if selected_year != "All":
+                cnf = cnf[
+                    cnf["year"].astype(str).str.strip()
+                    == selected_year
+                ].copy()
+
+            # Clean text columns
+            for col in [
+                "ngo", "block", "gp",
+                "village", "farmer_id", "plot_id"
+            ]:
+                cnf[col] = (
+                    cnf[col].fillna("")
+                    .astype(str).str.strip()
+                )
+
+            # Convert area to numeric
+            cnf["area"] = pd.to_numeric(
+                cnf["area"],
+                errors="coerce"
+            )
+
+            # Valid unique plots
+            cnf_plots = cnf[
+                (cnf["plot_id"] != "")
+                & (cnf["plot_id"].str.lower() != "nan")
+            ].copy()
+
+            # Unique NF extent in hectares
+            nf_achievement_ha = (
+                cnf_plots.groupby(
+                    [
+                        "ngo", "block", "gp",
+                        "village", "plot_id"
+                    ]
+                )["area"]
+                .max()
+                .sum(min_count=1)
+                * 0.404686
+            )
+
+            # Unique habitations with NF plots
+            nf_achievement_villages = (
+                cnf_plots[
+                    (cnf_plots["village"] != "")
+                    & (
+                        cnf_plots["village"]
+                        .str.lower() != "nan"
+                    )
+                ]
+                .drop_duplicates(
+                    subset=[
+                        "ngo", "block",
+                        "gp", "village"
+                    ]
+                )
+                .shape[0]
+            )
+
+        # ------------------------------------------
+        # NATURAL FARMING CONSOLIDATED TABLE
+        # ------------------------------------------
+
+        show_consolidated_table([
+
+            # OUTCOME 2.1
+
+            ["2.1", "Outcome 2.1", "", None, None],
+
+            [
+                "",
+                "Number of farmers reduce cost of cultivation by 30%",
+                "Farmers",
+                ct("reduce_cultivation_cost", "farmers"),
+                None
+            ],
+
+            # OUTCOME 2.2
+
+            ["2.2", "Outcome 2.2", "", None, None],
+
+            [
+                "",
+                "Total Cultivable Land",
+                "Hectares",
+                None,
+                None
+            ],
+
+            [
+                "",
+                "60% of total cultivable land come into natural farming",
+                "Hectares",
+                ct("Natural farming", "hectares"),
+                nf_achievement_ha
+            ],
+
+            # OUTCOME 2.3
+
+            ["2.3", "Outcome 2.3", "", None, None],
+
+            [
+                "",
+                "Total farmers aware of natural farming practices",
+                "Farmers",
+                ct("CB", "farmers"),
+                None
+            ],
+
+            # OUTCOME 2.4
+
+            ["2.4", "Outcome 2.4", "", None, None],
+
+            [
+                "",
+                "No of habitations adopting natural farming practices",
+                "Villages",
+                ct("Natural farming", "villages"),
+                nf_achievement_villages
+            ]
+
+        ])
 
     elif report == "3.Community Governance":
 
