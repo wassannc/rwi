@@ -1192,6 +1192,7 @@ if report_type == "Consolidated Reports":
     if report == "1.Water and Crop Security":
 
         st.header("1. Water and Crop Security")
+        st.write("Consolidated table test")
 
     elif report == "2.Natural Farming":
 
