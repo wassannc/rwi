@@ -1213,8 +1213,56 @@ if report_type == "Consolidated Reports":
                 selected_year
             )
             
+        # ------------------------------------------
+        # FALLOW LANDS - CONSOLIDATED ACHIEVEMENT
+        # ------------------------------------------
+
+        cf = fallow_filter_df.copy()
+
+        fallow_achievement_ha = None
+
+        if not cf.empty:
+
+            if selected_year != "All":
+                cf = cf[
+                    cf["year"].astype(str).str.strip()
+                    == selected_year
+                ].copy()
+
+            plot_columns = [
+                "ngo", "block", "gp",
+                "village", "farmer_id", "plot_id"
+            ]
+
+            for col in plot_columns:
+                cf[col] = cf[col].fillna("").astype(str).str.strip()
+
+            cf["area"] = pd.to_numeric(
+                cf["area"], errors="coerce"
+            )
+
+            cf = cf[
+                (cf["plot_id"] != "")
+                & (cf["plot_id"].str.lower() != "nan")
+            ]
+
+            fallow_achievement_ha = (
+                cf.groupby(plot_columns)["area"]
+                .max()
+                .sum(min_count=1)
+                * 0.404686
+            )
+
+        # ------------------------------------------
+        # WATER AND CROP SECURITY CONSOLIDATED TABLE
+        # ------------------------------------------
+
         show_consolidated_table([
+
+            # OUTCOME 1
+
             ["1", "Outcome 1", "", None, None],
+
             [
                 "",
                 "Number of small and marginal farmers have secured crops on their land in ha",
@@ -1222,13 +1270,67 @@ if report_type == "Consolidated Reports":
                 ct("small_marg_secured crops", "farmers"),
                 ws_total_farmers
             ],
+
             [
                 "",
                 "",
                 "Hectares",
                 ct("small_marg_secured crops", "hectares"),
                 ws_total_area_ha
+            ],
+
+            # OUTCOME 1.1
+
+            ["1.1", "Outcome 1.1", "", None, None],
+
+            [
+                "",
+                "Number of farmers depend on rainfall are able to withstand dry spells and have secured Kharif crop on their land in ha",
+                "Farmers",
+                ct("rainfall_crop secure", "farmers"),
+                ws_rainfed_total_farmers
+            ],
+
+            [
+                "",
+                "",
+                "Hectares",
+                ct("rainfall_crop secure", "hectares"),
+                ws_rainfed_total_area_ha
+            ],
+
+            # OUTCOME 1.2
+
+            ["1.2", "Outcome 1.2", "", None, None],
+
+            [
+                "",
+                "Number of farmers who have intermittent irrigation through their borewells, have stabilized irrigation and have Kharif and Rabi crops on their land in ha",
+                "Farmers",
+                ct("borwell_crop secure", "farmers"),
+                ws_outcome12_total_farmers
+            ],
+
+            [
+                "",
+                "",
+                "Hectares",
+                ct("borwell_crop secure", "hectares"),
+                ws_outcome12_total_area_ha
+            ],
+
+            # OUTCOME 1.3
+
+            ["1.3", "Outcome 1.3", "", None, None],
+
+            [
+                "",
+                "50% fallow land brought into cultivation",
+                "Hectares",
+                ct("Fallows", "hectares"),
+                fallow_achievement_ha
             ]
+
         ])
     elif report == "2.Natural Farming":
 
