@@ -315,6 +315,61 @@ def load_cb_progress():
     return cb_df.fillna("")
 
 # --------------------------------------------------
+# CONSOLIDATED REPORT - COMMON TARGET FUNCTION
+# --------------------------------------------------
+
+def get_consolidated_target(
+    target_df,
+    activity,
+    unit,
+    selected_ngo,
+    selected_year
+):
+
+    df = target_df.copy()
+
+    # Standardize column names
+    df.columns = df.columns.str.strip()
+
+    # Standardize text values
+    for col in ["NGO", "Activity", "Unit"]:
+        df[col] = (
+            df[col].astype(str)
+            .str.strip()
+            .str.lower()
+        )
+
+    # Filter activity and unit
+    df = df[
+        (df["Activity"] == activity.strip().lower())
+        & (df["Unit"] == unit.strip().lower())
+    ]
+
+    # Apply NGO filter
+    if selected_ngo != "All":
+        df = df[
+            df["NGO"] == selected_ngo.strip().lower()
+        ]
+
+    # Select financial year target
+    target_column = (
+        "Total Target"
+        if selected_year == "All"
+        else selected_year
+    )
+
+    if df.empty or target_column not in df.columns:
+        return None
+
+    # Convert target to numeric
+    target_values = pd.to_numeric(
+        df[target_column],
+        errors="coerce"
+    )
+
+    return target_values.sum(min_count=1)
+
+# --------------------------------------------------
 # CONSOLIDATED REPORT - COMMON DISPLAY FUNCTION
 # --------------------------------------------------
 
