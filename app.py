@@ -372,7 +372,7 @@ def get_consolidated_target(
 # --------------------------------------------------
 # CONSOLIDATED REPORT - COMMON DISPLAY FUNCTION
 # --------------------------------------------------
-def show_consolidated_table(rows):
+def show_consolidated_table(rows, show_graphs=False):
 
     df = pd.DataFrame(
         rows,
@@ -422,7 +422,176 @@ def show_consolidated_table(rows):
         na_rep=""
     )
 
-    st.table(styled_df)
+    # ------------------------------------------
+    # OUTCOME-WISE GRAPHICAL REPRESENTATION
+    # ------------------------------------------
+
+    if show_graphs:
+
+        st.divider()
+        st.subheader("Outcome-wise Target vs Achievement")
+
+        chart_df = df.copy()
+
+        # Identify outcome headings
+        chart_df["Outcome"] = (
+            chart_df["Final Effects"]
+            .where(
+                chart_df["Final Effects"]
+                .str.startswith("Outcome")
+            )
+            .ffill()
+        )
+
+        # Keep only valid target and achievement rows
+        chart_df = chart_df[
+            chart_df["Target"].notna()
+            & chart_df["Achievement"].notna()
+            & (chart_df["Target"] > 0)
+        ].copy()
+
+        if chart_df.empty:
+
+            st.info("Comparable target and achievement data unavailable.")
+
+        else:
+
+            outcomes = list(
+                chart_df.groupby("Outcome", sort=False)
+            )
+
+            for i, (outcome, group) in enumerate(outcomes):
+
+                # Two outcome graphs per row
+                if i % 2 == 0:
+                    cols = st.columns(2)
+
+                graph_rows = []
+
+                for _, row in group.iterrows():
+
+                    unit = row["Units"]
+
+                    graph_rows.append({
+                        "Unit": unit,
+                        "Category": "Target",
+                        "Percentage": 100,
+                        "Actual": row["Target"]
+                    })
+
+                    graph_rows.append({
+                        "Unit": unit,
+                        "Category": "Achievement",
+                        "Percentage": (
+                            row["Achievement"]
+                            / row["Target"] * 100
+                        ),
+                        "Actual": row["Achievement"]
+                    })
+
+                graph_data = pd.DataFrame(graph_rows)
+
+                # Format actual value labels
+                graph_data["Label"] = graph_data.apply(
+                    lambda r: (
+                        f'{r["Actual"]:,.2f}'
+                        if r["Unit"] == "Hectares"
+                        else f'{r["Actual"]:,.0f}'
+                    ),
+                    axis=1
+                )
+
+                bars = alt.Chart(graph_data).mark_bar(
+                    size=45,
+                    cornerRadiusTopLeft=4,
+                    cornerRadiusTopRight=4
+                ).encode(
+
+                    x=alt.X(
+                        "Unit:N",
+                        title=None,
+                        sort=None,
+                        axis=alt.Axis(labelAngle=0)
+                    ),
+
+                    xOffset=alt.XOffset(
+                        "Category:N",
+                        sort=["Target", "Achievement"]
+                    ),
+
+                    y=alt.Y(
+                        "Percentage:Q",
+                        title="Achievement (%)",
+                        scale=alt.Scale(
+                            domain=[
+                                0,
+                                max(
+                                    120,
+                                    graph_data[
+                                        "Percentage"
+                                    ].max() * 1.20
+                                )
+                            ]
+                        ),
+                        axis=alt.Axis(
+                            labelExpr="datum.value + '%'"
+                        )
+                    ),
+
+                    color=alt.Color(
+                        "Category:N",
+                        scale=alt.Scale(
+                            domain=[
+                                "Target",
+                                "Achievement"
+                            ],
+                            range=[
+                                "#94A3B8",
+                                "#2563EB"
+                            ]
+                        ),
+                        legend=alt.Legend(
+                            title=None,
+                            orient="top"
+                        )
+                    ),
+
+                    tooltip=[
+                        "Unit:N",
+                        "Category:N",
+                        alt.Tooltip(
+                            "Actual:Q",
+                            format=",.2f"
+                        ),
+                        alt.Tooltip(
+                            "Percentage:Q",
+                            format=".2f"
+                        )
+                    ]
+                )
+
+                labels = bars.mark_text(
+                    dy=-10,
+                    fontSize=12,
+                    fontWeight="bold"
+                ).encode(
+                    text="Label:N",
+                    color=alt.value("#475569")
+                )
+
+                chart = (
+                    bars + labels
+                ).properties(
+                    height=280,
+                    title=outcome
+                )
+
+                with cols[i % 2]:
+
+                    st.altair_chart(
+                        chart,
+                        use_container_width=True
+                    )
     
 def show_consolidated_outcome(outcome_title, outcome_data):
 
@@ -1331,7 +1500,7 @@ if report_type == "Consolidated Reports":
                 fallow_achievement_ha
             ]
 
-        ])
+        ], show_graphs=True)
         
     elif report == "2.Natural Farming":
 
