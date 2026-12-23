@@ -1206,7 +1206,7 @@ if report_type == "Consolidated Reports":
                 return None
 
             return get_consolidated_target(
-                target_df,
+                load_nf_targets(),
                 activity,
                 unit,
                 selected_ngo,
