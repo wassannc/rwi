@@ -1132,7 +1132,24 @@ ws_outcome12_total_area_ha = (
 # --------------------------------------------------
 # NATURAL FARMING REPORT
 # --------------------------------------------------
+# --------------------------------------------------
+# CONSOLIDATED REPORTS
+# --------------------------------------------------
 
+if report_type == "Consolidated Reports":
+
+    if report == "1.Water and Crop Security":
+
+        st.header("1. Water and Crop Security")
+
+    elif report == "2.Natural Farming":
+
+        st.header("2. Natural Farming")
+
+    elif report == "3.Community Governance":
+
+        st.header("3. Community Governance")
+        
 if report_type == "Detailed Reports" and report == "Natural Farming (NF)":
 
     st.header("Natural Farming – NF Report")
