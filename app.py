@@ -1499,6 +1499,156 @@ if report_type == "Consolidated Reports":
     elif report == "3.Community Governance":
 
         st.header("3. Community Governance")
+
+        # ------------------------------------------
+        # COMMUNITY GOVERNANCE TARGET AND PROGRESS
+        # ------------------------------------------
+
+        cg_target = institutions_target_df.copy()
+        cg_progress = institutions_progress_df.copy()
+
+        # Select financial year columns
+        target_col = (
+            "Total Target"
+            if selected_year == "All"
+            else selected_year
+        )
+
+        progress_col = (
+            "Total achieved"
+            if selected_year == "All"
+            else selected_year
+        )
+
+        # ------------------------------------------
+        # COMMON TARGET / ACHIEVEMENT FUNCTION
+        # ------------------------------------------
+
+        def cg_value(df, activity, value_col):
+
+            if any(
+                value != "All"
+                for value in [
+                    selected_block,
+                    selected_gp,
+                    selected_village
+                ]
+            ):
+                return None
+
+            df = df.copy()
+
+            df.columns = df.columns.str.strip()
+
+            required_cols = [
+                "NGO", "Activity", "Unit", value_col
+            ]
+
+            if not all(
+                col in df.columns
+                for col in required_cols
+            ):
+                return None
+
+            # Filter activity and unit
+            df = df[
+                (
+                    df["Activity"].astype(str)
+                    .str.strip().str.lower()
+                    == activity.lower()
+                )
+                &
+                (
+                    df["Unit"].astype(str)
+                    .str.strip().str.lower()
+                    == "numbers"
+                )
+            ]
+
+            # Apply NGO filter
+            if selected_ngo != "All":
+
+                df = df[
+                    df["NGO"].astype(str)
+                    .str.strip().str.upper()
+                    == selected_ngo.strip().upper()
+                ]
+
+            if df.empty:
+                return None
+
+            return pd.to_numeric(
+                df[value_col],
+                errors="coerce"
+            ).sum(min_count=1)
+
+        # ------------------------------------------
+        # COMMUNITY GOVERNANCE CONSOLIDATED TABLE
+        # ------------------------------------------
+
+        show_consolidated_table([
+
+            # OUTCOME 3.1
+
+            ["3.1", "Outcome 3.1", "", None, None],
+
+            [
+                "",
+                "No of Community Institutions promoted at GP level",
+                "Institutions",
+                cg_value(
+                    cg_target,
+                    "Community_Institutions",
+                    target_col
+                ),
+                cg_value(
+                    cg_progress,
+                    "Community_Institutions",
+                    progress_col
+                )
+            ],
+
+            # OUTCOME 3.2
+
+            ["3.2", "Outcome 3.2", "", None, None],
+
+            [
+                "",
+                "GPs have a strong frontline cadre of Community Resource Persons for Water",
+                "CRPs",
+                cg_value(
+                    cg_target,
+                    "CRPs_water",
+                    target_col
+                ),
+                cg_value(
+                    cg_progress,
+                    "CRPs_water",
+                    progress_col
+                )
+            ],
+
+            # OUTCOME 3.3
+
+            ["3.3", "Outcome 3.3", "", None, None],
+
+            [
+                "",
+                "GPs have a strong frontline cadre of Community Resource Persons for Natural Farming",
+                "CRPs",
+                cg_value(
+                    cg_target,
+                    "CRPs_nf",
+                    target_col
+                ),
+                cg_value(
+                    cg_progress,
+                    "CRPs_nf",
+                    progress_col
+                )
+            ]
+
+        ])
         
 if report_type == "Detailed Reports" and report == "Natural Farming (NF)":
 
