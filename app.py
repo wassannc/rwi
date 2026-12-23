@@ -1192,7 +1192,23 @@ if report_type == "Consolidated Reports":
     if report == "1.Water and Crop Security":
 
         st.header("1. Water and Crop Security")
-        st.write("Consolidated table test")
+                show_consolidated_table([
+            ["1", "Outcome 1", "", None, None],
+            [
+                "",
+                "Number of small and marginal farmers have secured crops on their land in ha",
+                "Farmers",
+                None,
+                ws_total_farmers
+            ],
+            [
+                "",
+                "",
+                "Hectares",
+                None,
+                ws_total_area_ha
+            ]
+        ])
 
     elif report == "2.Natural Farming":
 
