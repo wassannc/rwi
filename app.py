@@ -372,7 +372,58 @@ def get_consolidated_target(
 # --------------------------------------------------
 # CONSOLIDATED REPORT - COMMON DISPLAY FUNCTION
 # --------------------------------------------------
+def show_consolidated_table(rows):
 
+    df = pd.DataFrame(
+        rows,
+        columns=[
+            "Sl.",
+            "Final Effects",
+            "Units",
+            "Target",
+            "Achievement"
+        ]
+    )
+
+    df["Target"] = pd.to_numeric(
+        df["Target"], errors="coerce"
+    )
+
+    df["Achievement"] = pd.to_numeric(
+        df["Achievement"], errors="coerce"
+    )
+
+    df["Achievement %"] = (
+        df["Achievement"]
+        / df["Target"].where(df["Target"] > 0)
+        * 100
+    ).round(2)
+
+    # Highlight outcome heading rows
+    def highlight_outcomes(row):
+
+        if str(row["Final Effects"]).startswith("Outcome"):
+            return [
+                "background-color: #E8EEF5; "
+                "font-weight: bold; color: #1F2937"
+            ] * len(row)
+
+        return [""] * len(row)
+
+    styled_df = df.style.apply(
+        highlight_outcomes,
+        axis=1
+    ).format(
+        {
+            "Target": "{:,.2f}",
+            "Achievement": "{:,.2f}",
+            "Achievement %": "{:.2f}%"
+        },
+        na_rep=""
+    )
+
+    st.table(styled_df)
+    
 def show_consolidated_outcome(outcome_title, outcome_data):
 
     st.subheader(outcome_title)
