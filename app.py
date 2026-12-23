@@ -1664,7 +1664,7 @@ if report_type == "Consolidated Reports":
                 nf_achievement_villages
             ]
 
-        ])
+        ], show_graphs=True)
 
     elif report == "3.Community Governance":
 
