@@ -421,7 +421,8 @@ def show_consolidated_table(rows, show_graphs=False):
         },
         na_rep=""
     )
-
+    
+    st.table(styled_df)
     # ------------------------------------------
     # OUTCOME-WISE GRAPHICAL REPRESENTATION
     # ------------------------------------------
