@@ -1818,7 +1818,7 @@ if report_type == "Consolidated Reports":
                 )
             ]
 
-        ])
+        ], show_graphs=True)
         
 if report_type == "Detailed Reports" and report == "Natural Farming (NF)":
 
