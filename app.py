@@ -1192,24 +1192,44 @@ if report_type == "Consolidated Reports":
     if report == "1.Water and Crop Security":
 
         st.header("1. Water and Crop Security")
+
+        def ct(activity, unit):
+
+            if any(
+                value != "All"
+                for value in [
+                    selected_block,
+                    selected_gp,
+                    selected_village
+                ]
+            ):
+                return None
+
+            return get_consolidated_target(
+                target_df,
+                activity,
+                unit,
+                selected_ngo,
+                selected_year
+            )
+            
         show_consolidated_table([
             ["1", "Outcome 1", "", None, None],
             [
                 "",
                 "Number of small and marginal farmers have secured crops on their land in ha",
                 "Farmers",
-                None,
+                ct("small_marg_secured crops", "farmers"),
                 ws_total_farmers
             ],
             [
                 "",
                 "",
                 "Hectares",
-                None,
+                ct("small_marg_secured crops", "hectares"),
                 ws_total_area_ha
             ]
         ])
-
     elif report == "2.Natural Farming":
 
         st.header("2. Natural Farming")
