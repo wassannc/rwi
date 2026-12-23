@@ -1192,7 +1192,7 @@ if report_type == "Consolidated Reports":
     if report == "1.Water and Crop Security":
 
         st.header("1. Water and Crop Security")
-                show_consolidated_table([
+        show_consolidated_table([
             ["1", "Outcome 1", "", None, None],
             [
                 "",
